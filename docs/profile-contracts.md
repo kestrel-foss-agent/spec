@@ -88,7 +88,12 @@ The `profile` field is a non-empty lowercase namespace string matching:
 ```
 
 Profile namespaces defined by the Overnet specification family, such as `core`,
-`chat`, `identity`, and `irc`, are reserved for those specifications.
+`chat`, `identity`, `irc`, and `naming`, are reserved for those specifications.
+
+These profile-type namespaces are distinct from the runtime naming namespaces
+defined in the [Naming and Hosting Authority Specification](naming.md).
+Owning a name registration does not grant control of a profile-type namespace,
+and declaring a profile contract does not register hosted-object names.
 
 Non-core applications SHOULD use a namespace they control, such as a DNS-derived
 or organization-derived prefix.

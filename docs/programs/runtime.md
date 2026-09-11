@@ -280,6 +280,13 @@ This version defines the following runtime-managed service families:
 
 Additional service families MAY be defined later.
 
+The optional [naming profile](../naming.md) defines shared name resolution and
+hosting authority. Runtimes implementing its service binding MUST manage
+namespace trust configuration, evidence verification, and durable rollback and
+conflict checkpoints within the runtime boundary. A program request MUST NOT
+install a new trust anchor or redirect lookup through caller-supplied registrar
+configuration. Naming support is not required for baseline runtime conformance.
+
 The exact baseline service methods are defined by the Overnet Program Services companion specification.
 
 ### 8.1 Configuration

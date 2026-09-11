@@ -1,0 +1,139 @@
+{
+  "description": "The shared namespace binds IRC bootstrap and routing without conflating binding controllers, moderators, or existing legacy groups.",
+  "input": {
+    "model": "naming-semantic-v1",
+    "context": {
+      "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+      "name": "#overnet",
+      "network": "overnet",
+      "group_id": "irc-6f7665726e6574-236f7665726e6574",
+      "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bootstrap_pubkey": "alice",
+      "controllers": [
+        "alice"
+      ]
+    },
+    "cases": [
+      {
+        "id": "bootstrap-winner",
+        "operation": "bootstrap_group",
+        "binding_current": true,
+        "proof_unexpired": true,
+        "group_empty": true,
+        "effective_actor": "alice"
+      },
+      {
+        "id": "relay-arrival-does-not-win",
+        "operation": "bootstrap_group",
+        "binding_current": true,
+        "proof_unexpired": true,
+        "group_empty": true,
+        "effective_actor": "bob"
+      },
+      {
+        "id": "operator-is-not-controller",
+        "operation": "change_host",
+        "requester": "bob",
+        "irc_operators": [
+          "alice",
+          "bob"
+        ]
+      },
+      {
+        "id": "controller-change-does-not-promote",
+        "operation": "change_controllers",
+        "requester": "alice",
+        "new_controllers": [
+          "alice",
+          "bob"
+        ],
+        "irc_operators": [
+          "alice"
+        ]
+      },
+      {
+        "id": "same-group-different-target",
+        "operation": "provision",
+        "existing_group_target": "urn:overnet:object:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "requested_group_target": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "no-silent-legacy-adoption",
+        "operation": "register_existing_group",
+        "legacy_group_has_history": true,
+        "explicit_migration": false
+      },
+      {
+        "id": "two-frontends-one-binding",
+        "operation": "resolve_frontends",
+        "frontends": [
+          {
+            "server_name": "irc-a.example.test",
+            "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+            "name": "#Overnet"
+          },
+          {
+            "server_name": "irc-b.example.test",
+            "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+            "name": "#overnet"
+          }
+        ],
+        "binding_current": true
+      },
+      {
+        "id": "tombstone-does-not-free-name",
+        "operation": "application_tombstone",
+        "binding_status": "active"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "bootstrap-winner",
+        "allowed": true,
+        "initial_operator": "alice"
+      },
+      {
+        "id": "relay-arrival-does-not-win",
+        "allowed": false,
+        "initial_operator": null
+      },
+      {
+        "id": "operator-is-not-controller",
+        "allowed": false,
+        "code": "naming.unauthorized"
+      },
+      {
+        "id": "controller-change-does-not-promote",
+        "allowed": true,
+        "irc_operators": [
+          "alice"
+        ]
+      },
+      {
+        "id": "same-group-different-target",
+        "allowed": false,
+        "may_commit_assignment": false
+      },
+      {
+        "id": "no-silent-legacy-adoption",
+        "allowed": false
+      },
+      {
+        "id": "two-frontends-one-binding",
+        "target_ids": [
+          "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "same_authority": true,
+        "chat_delivery_implied": false
+      },
+      {
+        "id": "tombstone-does-not-free-name",
+        "binding_status": "active",
+        "name_reserved": true
+      }
+    ]
+  }
+}

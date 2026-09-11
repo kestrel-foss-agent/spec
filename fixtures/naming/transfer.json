@@ -1,0 +1,156 @@
+{
+  "description": "Planned transfer preserves identity and application rights, waits for proof expiry, and does not infer successful recovery from a timeout.",
+  "input": {
+    "model": "naming-semantic-v1",
+    "context": {
+      "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "controllers": [
+        "alice"
+      ],
+      "authority": "host-a",
+      "profile": "irc.naming.nip29.v1",
+      "profile_data_unchanged": true
+    },
+    "cases": [
+      {
+        "id": "direct-active-host-change",
+        "operation": "update",
+        "from": "active",
+        "to": "active",
+        "requested_authority": "host-b",
+        "requester": "alice"
+      },
+      {
+        "id": "suspend",
+        "operation": "update",
+        "from": "active",
+        "to": "suspended",
+        "requested_authority": "host-a",
+        "requester": "alice"
+      },
+      {
+        "id": "proof-still-usable",
+        "operation": "activate",
+        "from": "suspended",
+        "to": "active",
+        "requested_authority": "host-b",
+        "registrar_now": 1149,
+        "epsilon": 2,
+        "maximum_pre_suspension_expiry": 1150,
+        "final_history_recovered": true,
+        "destination_provisioned": true
+      },
+      {
+        "id": "clock-uncertainty-wait",
+        "operation": "activate",
+        "from": "suspended",
+        "to": "active",
+        "requested_authority": "host-b",
+        "registrar_now": 1151,
+        "epsilon": 2,
+        "maximum_pre_suspension_expiry": 1150,
+        "final_history_recovered": true,
+        "destination_provisioned": true
+      },
+      {
+        "id": "planned-move-ready",
+        "operation": "activate",
+        "from": "suspended",
+        "to": "active",
+        "requested_authority": "host-b",
+        "registrar_now": 1152,
+        "epsilon": 2,
+        "maximum_pre_suspension_expiry": 1150,
+        "final_history_recovered": true,
+        "destination_provisioned": true
+      },
+      {
+        "id": "final-history-unknown",
+        "operation": "activate",
+        "from": "suspended",
+        "to": "active",
+        "requested_authority": "host-b",
+        "registrar_now": 1200,
+        "epsilon": 2,
+        "maximum_pre_suspension_expiry": 1150,
+        "final_history_recovered": false,
+        "destination_provisioned": true
+      },
+      {
+        "id": "host-stops-conservatively",
+        "operation": "host_write",
+        "local_now": 1148,
+        "epsilon": 2,
+        "proof_expires_at": 1150
+      },
+      {
+        "id": "replica-not-promoted",
+        "operation": "host_write",
+        "selected_authority": "host-a",
+        "caller": "read-replica",
+        "primary_unreachable": true
+      },
+      {
+        "id": "retirement-terminal",
+        "operation": "update",
+        "from": "retired",
+        "to": "active",
+        "requester": "alice"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "direct-active-host-change",
+        "accepted": false,
+        "code": "naming.transition_denied"
+      },
+      {
+        "id": "suspend",
+        "accepted": true,
+        "new_lookups": "suspended",
+        "old_proofs_revoked_immediately": false
+      },
+      {
+        "id": "proof-still-usable",
+        "accepted": false,
+        "code": "naming.transition_denied"
+      },
+      {
+        "id": "clock-uncertainty-wait",
+        "accepted": false,
+        "code": "naming.transition_denied"
+      },
+      {
+        "id": "planned-move-ready",
+        "accepted": true,
+        "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "authority": "host-b",
+        "preserve_membership": true,
+        "preserve_operator_roles": true,
+        "require_new_session_grants": true
+      },
+      {
+        "id": "final-history-unknown",
+        "accepted": false,
+        "code": "naming.transition_denied",
+        "status": "suspended"
+      },
+      {
+        "id": "host-stops-conservatively",
+        "accepted": false
+      },
+      {
+        "id": "replica-not-promoted",
+        "accepted": false,
+        "automatic_promotion": false
+      },
+      {
+        "id": "retirement-terminal",
+        "accepted": false,
+        "code": "naming.transition_denied"
+      }
+    ]
+  }
+}

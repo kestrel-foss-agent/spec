@@ -50,7 +50,13 @@ See [docs/status.md](docs/status.md) for more detail.
 - [docs/profile-contracts.md](docs/profile-contracts.md)
   - optional machine-readable profile contract format
 - [docs/auth.md](docs/auth.md)
-  - the draft Overnet Authentication Agent specification
+  - shared service authentication, session delegation, and the local authentication agent
+- [docs/user-agent.md](docs/user-agent.md)
+  - the initial design for connecting browser applications to the existing auth agent
+- [docs/naming.md](docs/naming.md)
+  - namespace registration, verifiable hosting authority, resolution, and planned transfers
+- [docs/operations/home-namespace.md](docs/operations/home-namespace.md)
+  - operating policy for the initial private home namespace
 - [docs/profiles/](docs/profiles/)
   - companion application profile specifications
 - [schemas/](schemas/)
@@ -74,11 +80,23 @@ The current documents and fixtures cover:
 - the first draft Overnet Program Runtime specification
 - the first draft Overnet Program Protocol specification
 - the first draft Overnet Program Services specification
-- the first draft Overnet Authentication Agent specification
+- the draft Overnet Authentication specification, including the shared exchange and local agent
+- the initial User Agent draft for a browser binding to the existing authentication agent
 - the first draft Overnet Profile Contract format
+- the first draft Naming and Hosting Authority profile, including its optional IRC binding
 - initial auth-agent protocol and bridge fixtures
 
+The naming profile is an implementation target. It scopes unique names to an
+explicitly trusted namespace and starts with one active registrar per namespace.
+It does not imply that the current relay or IRC programs implement name
+resolution, persistent chat history, or message delivery between frontends.
+
 Application-specific behavior and additional adapters are still expected to be defined in companion specifications rather than folded into the core.
+
+The [User Agent draft](docs/user-agent.md) proposes a small browser binding to
+the existing authentication agent. It focuses on identifying the calling
+application and providing trusted interaction, with two independent applications
+as the first implementation test.
 
 This repository now contains initial working drafts for both the Overnet Program Runtime and Overnet Program Protocol.
 

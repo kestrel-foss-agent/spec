@@ -1,0 +1,423 @@
+{
+  "description": "Schema-only body cases; passing these does not establish wire signature validity, canonical names, authorization or freshness.",
+  "input": {
+    "cases": [
+      {
+        "id": "registration-body",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 1,
+          "previous": null,
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": null,
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      {
+        "id": "duplicate-controller",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 1,
+          "previous": null,
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": null,
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222",
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      {
+        "id": "update-body",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 2,
+          "previous": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      {
+        "id": "update-with-null-predecessor",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 2,
+          "previous": null,
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": null,
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      {
+        "id": "unknown-field",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 1,
+          "previous": null,
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": null,
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "extra_authority": "5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      },
+      {
+        "id": "bad-bootstrap-key",
+        "definition": "change_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "revision": 1,
+          "previous": null,
+          "expires_at": 1300,
+          "object_type": "chat.channel",
+          "object_id": null,
+          "profile": "irc.naming.nip29.v1",
+          "status": "active",
+          "controllers": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "authority": {
+            "pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+            "relay_url": "wss://relay-a.example.test/"
+          },
+          "read_relays": [],
+          "profile_data": {
+            "network": "overnet",
+            "group_id": "irc-6f7665726e6574-236f7665726e6574",
+            "bootstrap_pubkey": "not-a-key"
+          }
+        }
+      },
+      {
+        "id": "absence-body",
+        "definition": "resolution_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "nonce": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "head": null,
+          "revision": 0,
+          "expires_at": 1150
+        }
+      },
+      {
+        "id": "absence-with-positive-revision",
+        "definition": "resolution_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "nonce": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "head": null,
+          "revision": 3,
+          "expires_at": 1150
+        }
+      },
+      {
+        "id": "commit-body",
+        "definition": "binding_body",
+        "body": {
+          "version": 1,
+          "request": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+            "created_at": 1000,
+            "kind": 7800,
+            "tags": [
+              [
+                "overnet_v",
+                "0.1.0"
+              ],
+              [
+                "overnet_et",
+                "naming.change"
+              ],
+              [
+                "overnet_ot",
+                "naming.binding"
+              ],
+              [
+                "overnet_oid",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ],
+              [
+                "v",
+                "0.1.0"
+              ],
+              [
+                "t",
+                "naming.change"
+              ],
+              [
+                "o",
+                "naming.binding"
+              ],
+              [
+                "d",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ]
+            ],
+            "content": "{\"provenance\":{\"type\":\"native\"},\"body\":{\"version\":1,\"namespace_id\":\"ns:1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"#overnet\",\"revision\":1,\"previous\":null,\"expires_at\":1300,\"object_type\":\"chat.channel\",\"object_id\":null,\"profile\":\"irc.naming.nip29.v1\",\"status\":\"active\",\"controllers\":[\"2222222222222222222222222222222222222222222222222222222222222222\"],\"authority\":{\"pubkey\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"relay_url\":\"wss://relay-a.example.test/\"},\"read_relays\":[],\"profile_data\":{\"network\":\"overnet\",\"group_id\":\"irc-6f7665726e6574-236f7665726e6574\",\"bootstrap_pubkey\":\"2222222222222222222222222222222222222222222222222222222222222222\"}}}",
+            "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "id": "commit-without-signature",
+        "definition": "binding_body",
+        "body": {
+          "version": 1,
+          "request": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+            "created_at": 1000,
+            "kind": 7800,
+            "tags": [
+              [
+                "overnet_v",
+                "0.1.0"
+              ],
+              [
+                "overnet_et",
+                "naming.change"
+              ],
+              [
+                "overnet_ot",
+                "naming.binding"
+              ],
+              [
+                "overnet_oid",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ],
+              [
+                "v",
+                "0.1.0"
+              ],
+              [
+                "t",
+                "naming.change"
+              ],
+              [
+                "o",
+                "naming.binding"
+              ],
+              [
+                "d",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ]
+            ],
+            "content": "{\"provenance\":{\"type\":\"native\"},\"body\":{\"version\":1,\"namespace_id\":\"ns:1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"#overnet\",\"revision\":1,\"previous\":null,\"expires_at\":1300,\"object_type\":\"chat.channel\",\"object_id\":null,\"profile\":\"irc.naming.nip29.v1\",\"status\":\"active\",\"controllers\":[\"2222222222222222222222222222222222222222222222222222222222222222\"],\"authority\":{\"pubkey\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"relay_url\":\"wss://relay-a.example.test/\"},\"read_relays\":[],\"profile_data\":{\"network\":\"overnet\",\"group_id\":\"irc-6f7665726e6574-236f7665726e6574\",\"bootstrap_pubkey\":\"2222222222222222222222222222222222222222222222222222222222222222\"}}}"
+          },
+          "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "id": "commit-with-replaceable-request",
+        "definition": "binding_body",
+        "body": {
+          "version": 1,
+          "request": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+            "created_at": 1000,
+            "kind": 37800,
+            "tags": [
+              [
+                "overnet_v",
+                "0.1.0"
+              ],
+              [
+                "overnet_et",
+                "naming.change"
+              ],
+              [
+                "overnet_ot",
+                "naming.binding"
+              ],
+              [
+                "overnet_oid",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ],
+              [
+                "v",
+                "0.1.0"
+              ],
+              [
+                "t",
+                "naming.change"
+              ],
+              [
+                "o",
+                "naming.binding"
+              ],
+              [
+                "d",
+                "urn:overnet:name:1111111111111111111111111111111111111111111111111111111111111111:236f7665726e6574"
+              ]
+            ],
+            "content": "{\"provenance\":{\"type\":\"native\"},\"body\":{\"version\":1,\"namespace_id\":\"ns:1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"#overnet\",\"revision\":1,\"previous\":null,\"expires_at\":1300,\"object_type\":\"chat.channel\",\"object_id\":null,\"profile\":\"irc.naming.nip29.v1\",\"status\":\"active\",\"controllers\":[\"2222222222222222222222222222222222222222222222222222222222222222\"],\"authority\":{\"pubkey\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"relay_url\":\"wss://relay-a.example.test/\"},\"read_relays\":[],\"profile_data\":{\"network\":\"overnet\",\"group_id\":\"irc-6f7665726e6574-236f7665726e6574\",\"bootstrap_pubkey\":\"2222222222222222222222222222222222222222222222222222222222222222\"}}}",
+            "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "object_id": "urn:overnet:object:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "id": "active-head-body",
+        "definition": "resolution_body",
+        "body": {
+          "version": 1,
+          "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+          "name": "#overnet",
+          "nonce": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "revision": 1,
+          "expires_at": 1150
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "registration-body",
+        "schema_valid": true
+      },
+      {
+        "id": "duplicate-controller",
+        "schema_valid": false
+      },
+      {
+        "id": "update-body",
+        "schema_valid": true
+      },
+      {
+        "id": "update-with-null-predecessor",
+        "schema_valid": false
+      },
+      {
+        "id": "unknown-field",
+        "schema_valid": false
+      },
+      {
+        "id": "bad-bootstrap-key",
+        "schema_valid": false
+      },
+      {
+        "id": "absence-body",
+        "schema_valid": true
+      },
+      {
+        "id": "absence-with-positive-revision",
+        "schema_valid": false
+      },
+      {
+        "id": "commit-body",
+        "schema_valid": true
+      },
+      {
+        "id": "commit-without-signature",
+        "schema_valid": false
+      },
+      {
+        "id": "commit-with-replaceable-request",
+        "schema_valid": false
+      },
+      {
+        "id": "active-head-body",
+        "schema_valid": true
+      }
+    ]
+  }
+}

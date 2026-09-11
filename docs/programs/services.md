@@ -32,6 +32,10 @@ This document defines the baseline methods, parameters, results, and service-spe
 - capability advertisement emission
 - logs and health reporting
 
+Section 17 additionally defines the optional runtime binding for the
+[Naming and Hosting Authority Specification](../naming.md). It is not a
+baseline service requirement.
+
 ## 2. Relationship to Other Specifications
 
 This specification is a companion specification to:
@@ -1168,6 +1172,16 @@ This version defines the following baseline permission identifiers:
 | `overnet.emit_private_message` | Emit encrypted private-message transport items |
 | `overnet.emit_capabilities` | Emit candidate capability advertisements |
 
+Runtimes implementing the optional naming service also define:
+
+| Permission | Meaning |
+|---|---|
+| `naming.read` | Resolve names through runtime-managed namespace trust and verification |
+| `naming.write` | Submit already signed naming requests through a configured registrar |
+
+Neither permission authorizes changing the runtime's namespace trust anchors
+or signing a request as another identity.
+
 ## 15. Error Expectations
 
 When rejecting service requests, the runtime SHOULD use the structured error model from the program protocol specification.
@@ -1193,3 +1207,62 @@ The following areas remain open for later revision:
 - more precise capability advertisement structure
 - richer adapter session operations beyond `open_session`, `map_input`, `derive`, and `close_session`
 - bulk or transactional service operations
+
+## 17. Optional Naming Services
+
+These methods use the normal runtime protocol and permissions. They adapt the
+registrar operations in [naming.md](../naming.md#8-registrar-operations), with
+the runtime acting as the trusted verifier for its program. Programs MUST NOT
+infer support from ordinary Nostr publishing or querying methods.
+
+### 17.1 `naming.resolve`
+
+Required permission: `naming.read`.
+
+Request parameters are exactly:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `namespace_id` | string | yes | A namespace already selected in runtime trust configuration |
+| `name` | string | yes | User-supplied local name; runtime applies the namespace's normalization |
+
+Unlike the registrar's wire operation, the program does not supply a nonce.
+The runtime MUST create it, verify the fresh proof and full binding history,
+and durably maintain the resolution checkpoints required by the naming
+specification. It MAY reuse an unexpired verified result under those rules.
+Caller-supplied keys, URLs, histories, or trust overrides are invalid parameters.
+
+A completed resolution returns `ok = true` with `result.outcome` from naming
+section 9. This includes negative semantic outcomes such as `not_found`,
+`conflict`, and `unavailable`; `ok` alone does not authorize routing. The result
+also contains `namespace_id` and, when normalization succeeded, canonical
+`name`. An invalid name produces `outcome = invalid` without a canonical name.
+
+For `resolved`, `suspended`, and `retired`, the result MUST include `object_type`,
+`object_id`, the last verified `binding` event, the verified `proof` event, and
+its `expires_at`. Only `resolved` includes an `authority` routing field, which
+MUST equal the committed assignment. For `not_found`, the result MUST include
+the verified null-head `proof` and its `expires_at`. All other outcomes MUST
+omit an active `authority` route. After expiry, a program MUST resolve again
+before performing an authority-bearing operation.
+
+Protocol errors, denied runtime permissions, and an unimplemented service use
+the existing error envelope. A runtime MUST NOT replace a semantic conflict
+with a successful result from another namespace or hosting endpoint.
+
+### 17.2 `naming.commit`
+
+Required permission: `naming.write`.
+
+Parameters contain exactly `request`, a complete signed `naming.change` event.
+The runtime MUST verify its signature and structure, select the registrar from
+its own namespace configuration, and submit that unchanged request. It MUST
+NOT obtain an identity's private key or fabricate controller authorization as
+a consequence of this permission.
+
+The successful result contains `commit`, the verified registrar commit for
+that exact request. This is an operation receipt, not a current-head proof;
+the caller MUST use `naming.resolve` before routing. The runtime MUST preserve
+the registrar's idempotency semantics and `naming.*` rejection codes. A lost
+response MUST be reported as an uncertain/unavailable outcome or retried using
+the same signed request, never silently replaced with a new registration.

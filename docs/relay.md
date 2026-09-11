@@ -251,6 +251,22 @@ The following example is informative.
 }
 ```
 
+### 5.4 Optional Naming and Hosting Authority Metadata
+
+A service implementing a role from the optional
+[Naming and Hosting Authority Specification](naming.md) MAY advertise
+`overnet.naming.v1` in `overnet.capabilities`. If it does, it MUST include an
+`overnet.naming` object with exactly `version` (integer `1`) and `roles` (a
+nonempty array of distinct supported values from `registrar`, `resolver`, and
+`host`). An IRC host implementing the corresponding application binding MAY
+add `irc.naming.nip29.v1` to its capabilities only when it enforces that binding.
+
+This advertisement reports implemented behavior. It does not install a
+namespace trust anchor or authorize the service for any particular object.
+Consumers MUST verify the selected namespace and current assignment separately.
+Storing naming events, returning a NIP-11 identity, or operating a synchronized
+replica is insufficient to claim a registrar or host role.
+
 ## 6. Relay Outcome Codes
 
 ### 6.1 Overview
@@ -523,6 +539,20 @@ The following example is informative.
 ## 12. Optional Storage and Replication Profiles
 
 This specification does not define the full Overnet storage and replication model.
+
+The optional [naming profile](naming.md) defines how a consumer verifies a named
+object's assigned authority and permitted read-source hints. An assignment does
+not require traffic to pass through every relay, nor require every listed
+relay to retain that object's data. Applications select routes and verify data
+according to their profile; a read-source hint grants no private-content access
+and no permission to accept authoritative changes.
+
+NIP-01 publication of a `naming.change` or `naming.binding` event at a generic
+relay stores evidence under relay policy. It is not the naming registrar's
+atomic `naming.commit` operation. Likewise, empty query results, NIP-77 catch-up,
+and a replica's object view are not signed current-head or absence proofs.
+Automatic promotion of a replica and conflicting active writers are not
+provided by generic relay synchronization.
 
 A relay MAY advertise additional capabilities beyond this specification for:
 

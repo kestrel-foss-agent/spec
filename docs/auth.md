@@ -1,8 +1,10 @@
-# Overnet Authentication Agent Specification
+# Overnet Authentication Specification
 
 ## Status of This Document
 
-This document defines the Overnet Authentication Agent as a companion specification to the Overnet core and the existing Overnet program specifications.
+This document defines shared service authentication and session delegation,
+together with the local Overnet Authentication Agent, as a companion
+specification to the Overnet core and the existing program specifications.
 
 It is a working draft.
 
@@ -10,7 +12,10 @@ Unless stated otherwise, the main body of this document is normative.
 
 ## 1. Purpose
 
-This specification defines a standard local authentication agent model for Overnet programs and Overnet-compatible bridge components.
+This specification defines a shared authentication exchange for Overnet services
+and a standard local authentication agent for programs and bridges. Application
+companions define how their protocols carry the exchange and what an
+authenticated identity is allowed to do.
 
 Its purpose is to make user-scoped authentication, session establishment, delegation, renewal, and approval policy:
 
@@ -48,12 +53,17 @@ The Overnet Program Runtime, Program Protocol, and Program Services specificatio
 
 This document is authoritative for:
 
+- the shared challenge/response and session-delegation exchange in sections 9.5–9.8
 - the local authentication-agent boundary
 - the local authentication-agent trust model
 - local authentication approval and policy semantics
 - the baseline local authentication-agent protocol
 - short-lived authenticated session semantics shared across Overnet programs
 - bridge requirements for legacy protocols using the local authentication agent
+
+Application companions remain authoritative for transport bindings, scope values,
+and application authorization. The session grants here do not extend the core's
+object-scoped removal delegation to other core operations.
 
 Nothing in this specification allows a program, bridge, relay, or remote service to bypass core validation, redefine core identity semantics, or obtain the user's raw private key.
 
@@ -200,7 +210,7 @@ Examples include:
 
 - one signed Nostr event
 - one remote-service session token
-- one companion-spec-defined session grant
+- one shared session-delegation grant or companion-spec-defined session artifact
 
 ## 5. Architectural Model
 
@@ -409,8 +419,8 @@ At minimum, that context MUST include:
 - one or more locators
 - the requested scope
 - the requested action type
-- any challenge data required by the companion specification
-- any requested delegation or session parameters required by the companion specification
+- any challenge data required by the shared exchange or companion specification
+- any requested delegation or session parameters required by that exchange
 
 ### 8.2 Human-Readable Approval
 
@@ -505,6 +515,96 @@ The auth agent MUST stop using a session after expiry.
 The auth agent SHOULD support explicit session revocation or forgetting of cached non-secret session state.
 
 This document does not require one universal remote revocation mechanism, because remote revocation behavior is companion-spec-specific.
+
+### 9.5 Shared Service Challenge and Response
+
+Overnet applications MAY use this exchange to authenticate a user. Delegation is
+optional and separate from authentication. A protocol binding MUST define its
+exact authentication scope and how it carries challenges and signed responses.
+Service trust remains subject to section 7; a scope string is not proof of a
+service's cryptographic identity.
+
+For this exchange:
+
+- the service MUST issue an implementation-generated challenge token bound to the current client connection or session
+- the response MUST be a signed Nostr event of kind `22242`
+- the response MUST include first tag `["relay", "<scope>"]` and first tag `["challenge", "<issued_challenge>"]`
+- the service MUST validate the signed event under the normal Overnet core verification model and match its scope and challenge to the current connection or session
+- on success, the connection or session MUST become bound to the response event's pubkey, and any previously active delegation for that connection or session MUST be cleared
+- the service MUST NOT keep a challenge valid after it has been consumed successfully
+
+The `relay` tag in this authentication event identifies the authentication scope;
+it is not necessarily a WebSocket relay URL. Protocol bindings supply the scope
+value without changing the signed-event format.
+
+### 9.6 Session Delegation
+
+An authenticated user MAY authorize a separate session key to act on their
+behalf. A service may hold that delegate key; it does not receive the user's
+identity private key. The application binding MUST define the actions covered
+by the delegation and the authority endpoint that accepts those actions.
+
+When this shared delegation model is used, the grant MUST be a kind `14142`
+Nostr event signed by the already authenticated user's pubkey, with these first
+tags:
+
+| Tag | Value |
+|---|---|
+| `relay` | Exact URL of the authority endpoint accepting delegated actions |
+| `server` | Exact authentication scope from section 9.5 |
+| `delegate` | Delegated session pubkey |
+| `session` | Session identifier |
+| `expires_at` | Expiry as a base-10 unsigned integer Unix timestamp string |
+
+The `relay` and `server` tag names preserve the existing exchange format. Here
+`relay` identifies the grant's recipient endpoint, while `server` carries the
+service authentication scope. Neither name requires the application to use IRC.
+
+Before using the grant, the implementation MUST verify its signature and match
+the authenticated pubkey, authority URL, scope, delegate pubkey, session
+identifier, and expiry to the current session. It MUST publish or otherwise
+activate only the verified grant it intends to honor for that session. It MUST
+stop using a grant that has expired or no longer matches that session's binding.
+
+### 9.7 Delegated Action Verification
+
+The application binding MUST define how a delegated action identifies its acting
+user and references its grant. An asserted user identity alone is not proof of
+delegation. Before accepting a signed delegated action, the authority endpoint:
+
+- MUST resolve its grant reference to an already accepted, currently retained grant and reject the action if that grant is unknown
+- MUST reject the action unless the grant uses the configured grant kind for this binding, `14142` for the shared exchange
+- MUST reject the action unless the grant is signed by the asserted acting user's pubkey and its first `delegate` tag equals the action's signing pubkey
+- MUST reject the action unless the grant's first `relay` tag equals the authority endpoint's own configured URL
+- MUST reject the action unless the grant carries non-empty first `server` and `session` tags
+- MUST reject the action if the grant's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than the action's `created_at`
+
+The authority MUST retain accepted unexpired grants for this lookup even when
+Nostr replaceable-event storage replaces an earlier grant from the same user.
+One user may have concurrent sessions. A retained grant MAY be dropped after
+its expiry; accepting a grant for another session does not itself invalidate it.
+
+Successful verification establishes the effective acting pubkey. The application
+MUST still enforce the grant's scope and its own authorization rules for the
+requested action. It does not grant membership or an application role by itself.
+
+### 9.8 Combined Exchange Payload
+
+A protocol binding MAY carry authentication and optional delegation together
+using the following JSON objects. These objects are exchanged with the service;
+they do not replace the local auth-agent request envelope in section 10.
+
+The service challenge object MUST contain string fields `challenge` and `scope`
+from section 9.5. If delegation is required for that session, it MUST additionally
+contain `relay_url`, `grant_kind`, `delegate_pubkey`, `session_id`, and
+`expires_at`, describing the grant in section 9.6. `grant_kind` is `14142` for
+this shared exchange.
+
+The client response object MUST contain `auth_event`, the signed event from
+section 9.5. If the challenge requests delegation, the response MUST also contain
+`delegate_event`, the signed grant from section 9.6. Both fields contain event
+objects. The service MUST validate both against the same connection or session
+context before accepting the combined exchange.
 
 ## 10. Auth-Agent Protocol
 
@@ -802,7 +902,7 @@ The request parameters MAY include:
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `identity_id` | string | no | Requested local identity |
-| `challenge` | object | no | Companion-spec-defined challenge context |
+| `challenge` | object | no | Shared-exchange or companion-spec-defined challenge context |
 | `interactive` | boolean | no | Whether prompting is permitted; default `true` |
 | `bridge_context` | object | no | Additional non-secret bridge context |
 
@@ -1038,11 +1138,11 @@ namespace.
 
 A bridge using the auth agent:
 
-- MUST preserve the underlying companion-spec auth semantics exactly
+- MUST preserve the shared authentication semantics and applicable companion binding exactly
 - MUST NOT widen approved scope, service identity, action type, or identity binding
 - MUST NOT receive raw private key material
 - MAY cache opaque local session handles
-- MAY automate remote-protocol auth exchanges when the resulting remote behavior is semantically identical to the underlying companion specification
+- MAY automate remote-protocol auth exchanges when the resulting remote behavior is semantically identical to this specification and the applicable companion binding
 
 ### 11.2 Legacy Client UX
 
@@ -1071,7 +1171,7 @@ an IRC bridge MAY use the auth agent to produce the required signed artifacts.
 
 When it does so:
 
-- the resulting IRC auth semantics MUST remain exactly equivalent to the IRC companion specification
+- the resulting auth semantics MUST follow sections 9.5–9.8 and the [IRC transport binding](adapters/irc.md#112-authenticated-actor-binding)
 - the bridge MUST NOT change the bound pubkey, auth scope, relay URL, session identifier, or expiry semantics
 - the bridge MUST NOT expose raw private key material to the IRC client, ZNC, or IRC server
 - a returned `nostr.event` artifact MAY be encoded into the bridge's required wire form, such as base64-encoded JSON, so long as the underlying event object is unchanged
@@ -1091,12 +1191,15 @@ An auth agent MUST NOT silently widen trust across:
 
 ### 12.2 Replay Protection
 
-Where the companion specification uses one challenge or one session-bound request context:
+Where the shared exchange or a companion specification uses one challenge or one session-bound request context:
 
 - the auth agent and the consuming program or bridge MUST preserve that challenge or request binding
 - the auth agent MUST NOT intentionally strip or loosen replay-relevant fields
 
-Replay prevention remains companion-spec-specific, but the auth agent MUST preserve the information needed for the companion specification to enforce it.
+The service enforces the shared exchange's challenge-consumption and session
+binding rules. Application companions define any additional replay or ordering
+rules for their actions, and the agent MUST preserve the information needed to
+enforce them.
 
 ### 12.3 Auditability
 

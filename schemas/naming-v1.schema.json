@@ -1,0 +1,368 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://overnet.invalid/schemas/naming-v1.schema.json",
+  "title": "Overnet Naming v1 record bodies",
+  "description": "Shape validation only. Select the event-type-specific definition; cross-field, UTF-8 byte length, signature, trust, history, URL canonicalization, time and transaction requirements are normative in docs/naming.md.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/change_body"
+    },
+    {
+      "$ref": "#/$defs/binding_body"
+    },
+    {
+      "$ref": "#/$defs/resolution_body"
+    }
+  ],
+  "$defs": {
+    "change_body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "namespace_id": {
+          "type": "string",
+          "pattern": "^ns:[0-9a-f]{64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "object_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^urn:overnet:object:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "suspended",
+            "retired"
+          ]
+        },
+        "controllers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "pubkey": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "relay_url": {
+              "type": "string",
+              "pattern": "^wss?://[^\\s]+$",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "pubkey",
+            "relay_url"
+          ],
+          "additionalProperties": false
+        },
+        "read_relays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^wss?://[^\\s]+$",
+            "format": "uri"
+          }
+        },
+        "profile_data": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "version",
+        "namespace_id",
+        "name",
+        "revision",
+        "previous",
+        "expires_at",
+        "object_type",
+        "object_id",
+        "profile",
+        "status",
+        "controllers",
+        "authority",
+        "read_relays",
+        "profile_data"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "revision": {
+                "const": 1
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "previous": {
+                "type": "null"
+              },
+              "object_id": {
+                "type": "null"
+              },
+              "status": {
+                "const": "active"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "previous": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "object_id": {
+                "type": "string",
+                "pattern": "^urn:overnet:object:[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "profile": {
+                "const": "irc.naming.nip29.v1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "object_type": {
+                "const": "chat.channel"
+              },
+              "profile_data": {
+                "$ref": "#/$defs/irc_profile_data"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "binding_body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "request": {
+          "$ref": "#/$defs/wire_event"
+        },
+        "object_id": {
+          "type": "string",
+          "pattern": "^urn:overnet:object:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "request",
+        "object_id"
+      ],
+      "additionalProperties": false
+    },
+    "resolution_body": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "namespace_id": {
+          "type": "string",
+          "pattern": "^ns:[0-9a-f]{64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "version",
+        "namespace_id",
+        "name",
+        "nonce",
+        "head",
+        "revision",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "head": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "revision": {
+                "const": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wire_event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "created_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": 7800
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "type": "string"
+        },
+        "sig": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{128}$"
+        }
+      },
+      "required": [
+        "id",
+        "pubkey",
+        "created_at",
+        "kind",
+        "tags",
+        "content",
+        "sig"
+      ],
+      "additionalProperties": false
+    },
+    "irc_profile_data": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[^\\u0000-\\u0020\\u007f/:]+$"
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^irc-[0-9a-f]+-[0-9a-f]+$"
+        },
+        "bootstrap_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "network",
+        "group_id",
+        "bootstrap_pubkey"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

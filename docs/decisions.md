@@ -263,3 +263,50 @@ When a runtime implements diagnostics, the default diagnostic facility is safe b
 - Define a mandatory observability subsystem. This overconstrains implementations before deployment and operator needs are better understood.
 
 **Rationale:** Applications should be able to get useful runtime diagnostics without hand-instrumenting every service path, but diagnostics are dangerous if they leak payloads or change behavior. Making diagnostics opt-in and implementation-defined at the sink/transport layer preserves implementation freedom while giving all runtimes one safety contract.
+
+## D018: Names and Hosting Authority Are Scoped to Explicitly Trusted Namespaces
+
+**Date:** 2026-09-05
+
+**Decision:** The optional [Naming and Hosting Authority Specification](naming.md)
+defines unique canonical names within a namespace identified by its pinned
+registrar public key. Version 1 uses one active registrar per namespace and
+one active hosting authority per object. Registration is an atomic, durable
+operation; assignments form signed histories containing controller-authorized
+requests. Fresh nonce-bound lookup proofs distinguish authoritative absence
+from missing or stale relay data. Named objects retain their identity across
+planned hosting moves, and retired names remain reserved.
+
+Hosting changes require suspension, expiry of previously issued authority
+proofs, fencing, and preservation of application state. Automatic failover,
+multiple active writers, registrar key rotation, and disaster recovery without
+known final state are deferred. Loss of the registrar temporarily prevents new
+registration and, after proof expiry, authority-bearing hosted writes.
+
+The profile belongs in shared Overnet infrastructure. The IRC binding uses it
+for name and hosting resolution while retaining NIP-29 membership and moderation.
+Binding controllers, channel operators, adapter-provenance authorities, and
+relay operators are separate roles. Baseline core and static IRC conformance
+do not imply naming support.
+
+**Alternatives considered:**
+
+- A mandatory global registrar for all Overnet names. This would make every
+  independent community share one naming policy and trust root.
+- Let any relay claim a bare channel name and select the newest signed claim.
+  A signature does not establish entitlement, and timestamp ordering cannot
+  prevent concurrent registrations or unsafe failover.
+- Use an IRC-only directory. Other applications would need to duplicate the
+  same registration, discovery, authorization, and migration machinery.
+- Begin with consensus across independent active authorities. This requires
+  additional membership, recovery, and failure-model rules before a first
+  interoperable registration service can be built.
+
+**Rationale:** Independently operated infrastructure can cooperate within a
+selected namespace without imposing one universal namespace. A small initial
+transaction and verification contract is implementable and testable. Explicit
+history, expiry, and conservative transfer behavior expose the trust and
+availability costs rather than attributing stronger guarantees to relay sync.
+Nostr event/signature primitives are reused; NIP-05 identity lookup and NIP-29
+group governance do not supply exclusive named-object registration. Ordinary
+chat delivery and archive guarantees remain separate implementation work.

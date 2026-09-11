@@ -233,7 +233,8 @@ Where `<network>` is the IRC network identifier as used by the adapter.
 
 An IRC channel MUST be represented as a stable Overnet object of type `chat.channel`.
 
-The object identifier for an IRC channel MUST be:
+Except for the optional namespace-aware binding in section 11.3.1, the object
+identifier for an IRC channel MUST be:
 
 ```text
 irc:<network>:<channel>
@@ -250,6 +251,13 @@ Examples:
 - `irc:irc.example.org:&staff`
 
 The adapter MUST preserve channel case exactly as observed by the adapter's IRC environment unless a later revision of this specification defines canonical case-folding rules.
+
+For section 11.3.1, the registered name is canonicalized under `irc-rfc1459-v1`
+and the assigned target object identifier replaces the baseline channel object
+identifier throughout this specification. Presentational spelling MAY be
+retained separately. Rendering MUST recover the channel name through the
+verified binding, not by parsing the opaque target identifier or trusting an
+unverified origin string. Network and direct-message identifiers are unchanged.
 
 ### 7.3 Message Modeling
 
@@ -699,6 +707,10 @@ This profile MUST reuse `NIP-29` group authority as the source of truth for memb
 
 This profile applies only to channels that the implementation itself hosts authoritatively. It does not apply to IRC channels that are merely adapted from an external IRC network.
 
+The optional namespace-aware binding in section 11.3.1 adds verifiable name
+registration and hosting discovery. Deployments that use only a statically
+configured authority relay do not thereby implement a shared namespace.
+
 ### 11.2 Authenticated Actor Binding
 
 For a channel using the profile in section 11.1, each registered IRC client connection participating in authoritative membership, moderation, or channel-mode changes MUST be bound to one authenticated Nostr pubkey.
@@ -722,19 +734,13 @@ For this command surface:
 
 - `OVERNETAUTH CHALLENGE` issues one implementation-generated challenge token scoped to the current IRC client connection
 - `OVERNETAUTH AUTH <base64_json_event>` submits one signed Nostr event encoded as base64 JSON
-- the submitted event MUST be kind `22242`
-- the submitted event MUST include first tag `["relay", "irc://<server_name>/<network>"]`
-- the submitted event MUST include first tag `["challenge", "<issued_challenge>"]`
-- the submitted event MUST validate as a signed Nostr event under the normal Overnet core verification model
-- on success, the connection MUST become bound to the submitting event pubkey
-- on success, any previously active authoritative session delegation for that IRC client connection MUST be cleared
-- an implementation MUST NOT keep a challenge valid after it has been consumed successfully for that IRC client connection
+- the exchange MUST follow the [shared challenge/response rules](../auth.md#95-shared-service-challenge-and-response), with scope `irc://<server_name>/<network>` and the current IRC client connection as its session context
 
 For this command surface:
 
 - `<server_name>` is the same presented server name used on the IRC surface for that connection
 - `<network>` is the bound IRC network identifier for that server instance
-- the `relay` tag above identifies the authoritative IRC auth scope, not necessarily a WebSocket relay URL
+- this scope is the value of the authentication event's `relay` tag, not necessarily a WebSocket relay URL
 
 #### 11.2.2 Session-Scoped Delegation for Relay-Backed Authoritative Writes
 
@@ -743,17 +749,8 @@ If an implementation claiming the authoritative profile in section 11.1 publishe
 When this delegation model is used:
 
 - the implementation MUST bind the delegation to one already authenticated authoritative pubkey as established by section 11.2 or section 11.2.1
-- the implementation MUST use one grant event of kind `14142`
-- the grant event MUST be signed by the authenticated authoritative pubkey rather than by the delegated session key
-- the grant event MUST include first tag `["relay", "<relay_url>"]`
-- the grant event MUST include first tag `["server", "irc://<server_name>/<network>"]`
-- the grant event MUST include first tag `["delegate", "<delegate_pubkey>"]`
-- the grant event MUST include first tag `["session", "<session_id>"]`
-- the grant event MUST include first tag `["expires_at", "<unix_timestamp>"]`
+- the grant MUST follow the [shared session-delegation rules](../auth.md#96-session-delegation), with the authority relay's URL as `relay`, `irc://<server_name>/<network>` as `server`, and the delegate key and session identifier bound to the current IRC client connection
 - the grant event MAY include first tag `["nick", "<presentational_nick>"]`
-- the implementation MUST verify that the grant matches the current authoritative pubkey, relay URL, auth scope, delegated pubkey, session identifier, and expiry before using it
-- the implementation MUST publish or otherwise activate only the verified grant event it actually intends to honor for that IRC client connection
-- the implementation MUST stop using a grant that has expired or that no longer matches the current authoritative connection binding
 
 When authoritative `NIP-29` control events are published through such a delegated session key:
 
@@ -763,20 +760,13 @@ When authoritative `NIP-29` control events are published through such a delegate
 - the implementation MUST attach one monotonically increasing per-session first tag `["overnet_sequence", "<positive_integer>"]`
 - the implementation MUST reset that per-session sequence when a new delegation grant replaces the old one for that IRC client connection
 
-An authoritative hosted-channel relay that authorizes `NIP-29` control events under this delegation model MUST NOT treat the `overnet_actor` tag as authenticated on its own. Before accepting a control event of kind `9000`, `9001`, `9002`, `9009`, `9021`, or `9022`, the relay:
-
-- MUST resolve the control event's `overnet_authority` tag to one delegation grant event already accepted and currently retained by that relay, and MUST reject the control event when no such grant event is known
-- MUST retain accepted unexpired grant events for this resolution even when Nostr replaceable-event storage semantics replace an earlier grant event for the same signing pubkey, because one authoritative pubkey holds one concurrent session grant per IRC client connection; a retained grant MAY be dropped once its `expires_at` time has passed
-- MUST reject the control event unless the referenced grant event uses the deployment's configured grant kind
-- MUST reject the control event unless the referenced grant event is signed by the pubkey named in the control event's `overnet_actor` tag
-- MUST reject the control event unless the referenced grant event's first `delegate` tag equals the control event's signing pubkey
-- MUST reject the control event unless the referenced grant event's first `relay` tag equals the relay's own configured relay URL
-- MUST reject the control event unless the referenced grant event carries non-empty first `server` and `session` tags
-- MUST reject the control event when the referenced grant event's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than the control event's `created_at`
+Before accepting a control event of kind `9000`, `9001`, `9002`, `9009`, `9021`,
+or `9022`, an authoritative hosted-channel relay MUST apply the
+[shared delegated-action verification rules](../auth.md#97-delegated-action-verification),
+using `overnet_actor` as the asserted acting pubkey, `overnet_authority` as the
+grant reference, and the relay's configured URL as the authority endpoint.
 
 Successful relay-side grant verification establishes only that the signing session key may currently act for the `overnet_actor` pubkey. Whether that actor is authorized to perform the specific control action remains governed by the current authoritative group state derived under section 11.4.
-
-Because the grant kind is a Nostr replaceable kind, a newly accepted grant for the same authoritative pubkey replaces the previous one at the relay; control events that reference a replaced grant are rejected by the resolution rule above, which matches the section 11.2.2 requirement that a superseded grant stop being honored.
 
 #### 11.2.3 Optional SASL `NOSTR` Binding Surface
 
@@ -791,15 +781,8 @@ When this optional surface is implemented:
 For SASL `NOSTR`:
 
 - the client initiates with `AUTHENTICATE NOSTR`
-- the server challenge payload is one base64-encoded JSON object carried in one or more `AUTHENTICATE <chunk>` lines
-- that challenge object MUST include string field `challenge`
-- that challenge object MUST include string field `scope` equal to `irc://<server_name>/<network>`
-- if relay-backed delegation is required for the session, the challenge object MUST additionally include `relay_url`, `grant_kind`, `delegate_pubkey`, `session_id`, and `expires_at`
-- the client response payload is one base64-encoded JSON object carried in one or more `AUTHENTICATE <chunk>` lines
-- the response object MUST include object field `auth_event`
-- if the challenge included relay-backed delegation parameters, the response object MUST additionally include object field `delegate_event`
-- `auth_event` MUST satisfy the same validation rules as section 11.2.1
-- `delegate_event`, when required, MUST satisfy the same validation rules as section 11.2.2
+- the server challenge and client response MUST use the [shared combined-exchange payloads](../auth.md#98-combined-exchange-payload), with the IRC scope and delegation context defined in sections 11.2.1 and 11.2.2
+- each payload is one base64-encoded JSON object carried in one or more `AUTHENTICATE <chunk>` lines
 - the implementation MUST reassemble standard 400-byte SASL chunks before decoding the final JSON payload
 
 For this optional SASL surface:
@@ -810,7 +793,7 @@ For this optional SASL surface:
 
 #### 11.2.4 Local Auth-Agent and Bridge Compatibility
 
-An implementation of the authoritative profile MAY use one local auth-agent or bridge component conforming to the Overnet Authentication Agent Specification to automate:
+An implementation of the authoritative profile MAY use one local auth-agent or bridge component conforming to the [Overnet Authentication Specification](../auth.md) to automate:
 
 - `OVERNETAUTH CHALLENGE` and `OVERNETAUTH AUTH`
 - `OVERNETAUTH DELEGATE`
@@ -829,21 +812,55 @@ When such a local auth-agent or bridge is used:
 
 For each IRC channel using the profile in section 11.1, the implementation MUST maintain one stable binding between:
 
-- the IRC-facing channel object identifier `irc:<network>:<channel>`
+- the IRC channel address within its deployment (`<network>`, `<channel>`)
+- the Overnet channel object identifier, `irc:<network>:<channel>` for the
+  baseline static profile or the assigned target identifier for section 11.3.1
 - one authoritative `NIP-29` group identifier
 
 For this profile:
 
-- the IRC channel object identifier remains the Overnet-side channel identifier used by this specification
+- the selected channel object identifier remains the Overnet-side channel
+  identity used by this specification; a display-name match cannot merge
+  independently registered objects
 - the bound `NIP-29` group identifier is the authoritative group-control identifier used by the underlying `NIP-29` events
 - the bound `NIP-29` group identifier MAY equal the IRC channel name, but it is not required to do so
 - all `NIP-29` events used as authoritative input for that channel MUST refer to the same bound group identifier
 - an implementation MAY provision bindings statically, but it MAY also derive them dynamically for hosted authoritative channels
-- when a hosted authoritative channel is created dynamically from IRC, the implementation MUST bind `irc:<network>:<channel>` to one deterministic `NIP-29` group identifier derived from the IRC network name and the RFC1459-folded channel name
+- when a hosted authoritative channel is created dynamically from IRC, the
+  implementation MUST bind its selected channel object identifier to one
+  deterministic `NIP-29` group identifier derived from the IRC network name
+  and the RFC1459-folded channel name
 - when the implementation supports dynamic hosted-channel creation, the first authenticated authoritative `JOIN <channel>` on an otherwise unbound and undiscovered channel MAY create that hosted channel
 - that creation flow MUST publish initial authoritative group metadata for the newly bound group identifier and MUST seed the creating authenticated pubkey with role `irc.operator`
 - when multiple instances expose the same authoritative hosted-channel deployment, they MUST resolve the same deterministic IRC-channel-to-group binding for the same `<network>` and `<channel>` pair
 - an implementation MAY discover dynamically created hosted authoritative channels by observing authoritative relay metadata for deterministic group identifiers; support for such discovery MUST NOT require a preconfigured static `channel_groups` entry for every hosted channel
+
+#### 11.3.1 Optional Namespace-Aware Hosting Binding
+
+An implementation advertising `irc.naming.nip29.v1` MUST implement the IRC
+binding in the [Naming and Hosting Authority Specification](../naming.md#10-irc-binding-ircnamingnip29v1).
+It MUST select an explicitly trusted namespace using `irc-rfc1459-v1`, resolve
+the channel through that namespace, and use the assigned stable target object
+identifier and current hosting authority. It MUST NOT select authority by a
+matching network label, `group_host`, or the first relay to return a group.
+
+For this binding, the first-JOIN creation rules above are conditional on
+successful atomic namespace registration. Only the recorded bootstrap identity
+may initialize the registered group. Existing registrations, failed lookups,
+stale data, and suspended or retired bindings MUST NOT trigger independent
+local creation. A naming controller is not automatically an IRC operator, and
+granting an IRC role does not grant naming control.
+
+The naming specification's canonical name and target identity MUST be retained
+through emitted `chat.channel` references, cache keys, subscriptions, and
+routing. Protocol-local group IDs remain scoped to the resolved binding.
+Existing `irc:<network>:<channel>` objects and static deployments retain the
+baseline semantics unless explicitly migrated; publication of this draft does
+not change the current reference programs.
+
+Hosting transfers MUST follow the naming suspension, fencing, history recovery,
+and fresh-delegation rules. This capability does not imply persistent chat
+history or message delivery between frontends.
 
 ### 11.4 Authoritative Source and Derived State
 
@@ -900,6 +917,13 @@ For this profile:
 - reactivation MUST restore the previously retained authoritative metadata, role assignments, and durable membership state carried by the authoritative event history rather than requiring a new reseeding flow
 - reactivation MUST clear any transient pre-tombstone present-member state and pending invites; clients MUST `JOIN` again after reactivation
 - this profile does not define implicit reactivation, automatic expiration, or emptiness-driven deletion for hosted authoritative channels
+
+For the optional binding in section 11.3.1, all authoritative writes additionally
+require the current hosting assignment and unexpired proof required by the
+naming specification. The empty-group bootstrap exceptions above MUST also
+check its registered `bootstrap_pubkey`. An application tombstone or
+`OVERNETCHANNEL UNDELETE` does not retire or reactivate a naming registration;
+these lifecycles have separate authorization and MUST NOT free a reserved name.
 
 #### 11.4.1 Reusable Adapter Semantic Derive Operations
 
@@ -1235,7 +1259,7 @@ When `OVERNETAUTH` is supported:
 
 This section does not require one specific success-text wording for the implementation-defined `NOTICE` forms above.
 
-The companion Overnet Authentication Agent Specification MAY be used to automate this command surface locally, but any such automation MUST preserve the semantics defined in section 11.2.4.
+The local agent defined by the [Overnet Authentication Specification](../auth.md) MAY be used to automate this command surface, but any such automation MUST preserve the semantics defined in section 11.2.4.
 
 #### 13.1.1.3 Optional `sasl` Capability for Authoritative `NOSTR`
 
@@ -1541,13 +1565,17 @@ After registration, an implementation claiming support for this section MUST acc
 - `JOIN <channel>`
 - `NAMES <channel>`
 
-For the configured IRC network view served by the implementation, the channel name `<channel>` MUST map to Overnet object identifier:
+For the configured IRC network view served by the implementation, a baseline
+channel name `<channel>` MUST map to Overnet object identifier:
 
 ```text
 irc:<network>:<channel>
 ```
 
 using the same object identifier rules defined elsewhere in this specification.
+
+For the optional namespace-aware binding in section 11.3.1, that mapping MUST
+instead use the registered target object identifier under section 7.2.
 
 If a registered client joins a channel name that the implementation chooses to expose, the implementation MUST treat that client connection as subscribed to the corresponding `chat.channel` object for the purpose of server-side presentation.
 
@@ -1588,7 +1616,8 @@ For a registered client, an implementation claiming support for this section MUS
 
 For this baseline:
 
-- `<channel>` MUST be the exact IRC channel name derived from the `irc:<network>:<channel>` object identifier
+- `<channel>` MUST be the IRC channel name obtained under section 7.2: from the
+  baseline `irc:<network>:<channel>` identifier or the verified naming binding
 - `<target_nick>` MUST be the exact IRC nick suffix derived from the `irc:<network>:dm:<target_nick>` object identifier
 - `chat.message` rendering uses `body.text`
 - `chat.notice` rendering uses `body.text`
@@ -1690,7 +1719,8 @@ An implementation claiming conformance with this IRC adapter specification MUST,
 - map channel `KICK` to `chat.kick` events on `chat.channel` objects
 - map network `NICK` to `irc.nick` events on `irc.network` objects
 - map channel `MODE` to `irc.mode` events on `chat.channel` objects
-- use object identifiers in the `irc:<network>:<channel>` and `irc:<network>:dm:<nick>` forms
+- use the channel object identity rules in section 7.2 and direct-message
+  identifiers in the `irc:<network>:dm:<nick>` form
 - emit adapted provenance with protocol `irc`
 - include the required limitation identifiers defined by this specification
 - preserve the distinction between adapter identity and IRC sender identity
@@ -1701,6 +1731,9 @@ An implementation MAY additionally claim support for the optional derived channe
 An implementation MAY additionally claim support for the optional minimal server-side IRC presentation slice defined in section 13.
 
 An implementation MAY additionally claim support for the optional `NIP-29`-backed authoritative moderated-channel profile defined in section 11.1.
+
+An implementation MAY additionally claim `irc.naming.nip29.v1` only when it
+implements section 11.3.1 and the naming specification's applicable roles.
 
 An implementation claiming that support MUST, at minimum:
 
@@ -1747,7 +1780,8 @@ An implementation claiming support for that optional server-side slice MUST, at 
 - emit `433` `ERR_NICKNAMEINUSE` for initial or post-registration nick collisions
 - emit baseline validation numerics `421`, `431`, `451`, `461`, `401`, `403`, and `442` in the situations defined in section 13.1.2
 - compare nick and channel names using the baseline RFC1459-style case-folding rules defined in section 13.1.3
-- map `JOIN <channel>` into the corresponding `irc:<network>:<channel>` object scope for client presentation
+- map `JOIN <channel>` into the corresponding channel object scope selected
+  under section 7.2 for client presentation
 - accept `NAMES <channel>` and emit the minimal `353`/`366` sequence
 - emit channel join bootstrap consisting of `JOIN`, `353`, and `366`
 - replay a known current `chat.topic` state to the joining client before completing the minimal join bootstrap

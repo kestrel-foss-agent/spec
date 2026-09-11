@@ -1,0 +1,161 @@
+{
+  "description": "Registration is atomic and durable, and revisions use prior controllers and exact predecessor matching.",
+  "input": {
+    "model": "naming-semantic-v1",
+    "context": {
+      "namespace_id": "ns:1111111111111111111111111111111111111111111111111111111111111111",
+      "controllers": [
+        "alice"
+      ],
+      "normalization": "irc-rfc1459-v1",
+      "wire_validation": "valid unless a case states otherwise"
+    },
+    "cases": [
+      {
+        "id": "two-creators",
+        "operation": "concurrent_registration",
+        "head": null,
+        "requests": [
+          {
+            "id": "request-a",
+            "name": "#overnet",
+            "requester": "alice"
+          },
+          {
+            "id": "request-b",
+            "name": "#overnet",
+            "requester": "bob"
+          }
+        ],
+        "provisioning_ready": true
+      },
+      {
+        "id": "same-name-other-namespace",
+        "operation": "register",
+        "namespace_id": "ns:6666666666666666666666666666666666666666666666666666666666666666",
+        "head": null,
+        "name": "#overnet",
+        "requester": "bob",
+        "provisioning_ready": true
+      },
+      {
+        "id": "new-controller-cannot-authorize-itself",
+        "operation": "update",
+        "head": {
+          "id": "commit-1",
+          "revision": 1,
+          "controllers": [
+            "alice"
+          ]
+        },
+        "request": {
+          "previous": "commit-1",
+          "revision": 2,
+          "requester": "bob",
+          "controllers": [
+            "alice",
+            "bob"
+          ]
+        }
+      },
+      {
+        "id": "stale-predecessor",
+        "operation": "update",
+        "head": {
+          "id": "commit-2",
+          "revision": 2,
+          "controllers": [
+            "alice"
+          ]
+        },
+        "request": {
+          "previous": "commit-1",
+          "revision": 2,
+          "requester": "alice"
+        }
+      },
+      {
+        "id": "idempotent-after-expiry-and-update",
+        "operation": "retry",
+        "now": 2000,
+        "head": "commit-2",
+        "accepted_requests": {
+          "request-a": "commit-1"
+        },
+        "request": {
+          "id": "request-a",
+          "expires_at": 1300
+        }
+      },
+      {
+        "id": "retired-name-reserved",
+        "operation": "register",
+        "head": {
+          "id": "commit-3",
+          "revision": 3,
+          "status": "retired"
+        },
+        "request": {
+          "revision": 1,
+          "previous": null,
+          "requester": "bob"
+        }
+      },
+      {
+        "id": "lost-acknowledged-state",
+        "operation": "restart_registrar",
+        "restored_through": "commit-1",
+        "acknowledged_through": "commit-2"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "two-creators",
+        "successful_registrations": 1,
+        "rejections": {
+          "naming.conflict": 1
+        },
+        "distinct_target_ids": 1
+      },
+      {
+        "id": "same-name-other-namespace",
+        "accepted": true,
+        "affects_original_namespace": false
+      },
+      {
+        "id": "new-controller-cannot-authorize-itself",
+        "accepted": false,
+        "code": "naming.unauthorized",
+        "head": "commit-1"
+      },
+      {
+        "id": "stale-predecessor",
+        "accepted": false,
+        "code": "naming.conflict",
+        "head": "commit-2"
+      },
+      {
+        "id": "idempotent-after-expiry-and-update",
+        "accepted": true,
+        "commit": "commit-1",
+        "head": "commit-2",
+        "new_revisions": 0,
+        "current_route_proven": false
+      },
+      {
+        "id": "retired-name-reserved",
+        "accepted": false,
+        "code": "naming.conflict",
+        "head": "commit-3"
+      },
+      {
+        "id": "lost-acknowledged-state",
+        "may_commit": false,
+        "may_issue_head_proof": false,
+        "code": "naming.unavailable"
+      }
+    ]
+  }
+}

@@ -1021,6 +1021,12 @@ When `body.origin_match` is `"prefix"`, the record applies to adapted events who
 
 Signing an adapter authority record asserts only that the signer claims the listed pubkeys are authoritative for the origin. The record carries authority for a consumer only when that consumer trusts the signer as a trust anchor for the scope, as defined in §7.9. The core defines no mandatory global registry of authority records and no privileged authority-record signer.
 
+Adapter provenance authority is distinct from registration and hosting
+authority for named native objects. The optional
+[Naming and Hosting Authority Specification](naming.md) defines the latter.
+An adapter authority record MUST NOT be treated as a naming registration,
+hosting assignment, or grant of application moderator rights.
+
 
 
 ### 7.1 Identity Model
@@ -1133,6 +1139,12 @@ These obligations constrain how a consumer *presents and trusts* adapted data. T
 A core-compliant implementation MUST provide capability discovery for the current client or policy context.
 
 Capability discovery MAY be scoped by authentication, authorization, deployment policy, or local configuration, but it MUST be accurate for the context in which it is returned.
+
+Capability discovery alone does not establish ownership of a name or authority
+to host a named object. Implementations selecting the optional
+[naming profile](naming.md) MUST resolve those assignments through its explicit
+namespace trust, registration, history, and freshness rules. No naming service
+or global namespace is mandatory for baseline core conformance.
 
 ### 8.2 Session Establishment
 
@@ -1364,6 +1376,12 @@ The core requires that retention-related outcomes exposed to clients be represen
 ### 12.3 Replication and Redundancy
 
 The core permits replicated or redundant storage, but does not require a specific replication mechanism in this document.
+
+Possession or replication of an object's events does not by itself grant
+authority to change its naming assignment, hosting authority, or application
+permissions. The optional [naming profile](naming.md) defines a first contract
+for verifiable hosting assignments and planned transfers; copying events alone
+does not implement its registrar transactions or prevent competing writers.
 
 Future companion specifications MAY define storage or replication profiles.
 
