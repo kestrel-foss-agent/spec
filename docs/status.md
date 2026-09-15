@@ -2,7 +2,19 @@
 
 ## Current State
 
-The Overnet specification family is in active draft development.
+The specifications are working drafts for implementation and review, not stable
+interoperability standards. The [document map](../README.md#documents) lists
+their scope. Concrete draft rules and fixtures exist for the core and companion
+protocols, but fixture coverage does not establish security or implementation
+conformance.
+
+IRC observation, authoritative channels, server presentation, nickname ownership,
+private messaging, and naming have distinct conformance requirements. Support
+for one does not imply support for the others. Browser v1 targets an existing
+webchat with an extension-hosted agent and no native helper, followed by an
+independent application using the same public API.
+
+## Milestones and Historical Notes
 
 ### Specification Audit Corrections (2026-09-15)
 
@@ -116,95 +128,18 @@ responsibilities for the first LAN deployment. It does not enable naming support
 or change the protocol's authorization rules.
 
 Automatic failover, registrar key rotation, multi-writer operation, and complete
-message distribution and storage remain outside this version. The older
-component inventory below describes earlier checkpoints and is not a complete
-implementation-status matrix for this new profile.
+message distribution and storage remain outside this naming version.
 
-At the earlier implementation checkpoint, the project had:
-
-- a materially specified core event model
-- a shared core fixture corpus
-- a working core validator/reference implementation in the sibling `core-perl` repository
-- a first companion adapter specification for IRC
-- a first draft companion specification for the Overnet Program Runtime
-- a first draft companion specification for the Overnet Program Protocol
-- a first draft companion specification for Overnet Program Services
-- a draft companion specification for shared Overnet authentication and the local agent
-- an initial auth-agent fixture set covering authorize, renewal, pinning, and IRC bridge equivalence
-- a working IRC adapter implementation in the sibling `adapter-irc-perl` repository
-
-That checkpoint also distinguished between:
-
-- adapter specifications, which define source-system mapping semantics
-- Overnet programs, which are runnable implementations of the core and any companion specifications they support
-
-This is still pre-stable work. The documents are useful for implementation and review, but they should not yet be treated as frozen interoperability standards.
-
-## Areas with Defined Draft Rules
-
-The following areas have concrete draft rules and fixture coverage, while
-implementation conformance remains a separate question:
-
-- core event envelope structure
-- provenance requirements for native and adapted data
-- required object tags and duplicate-tag handling
-- state-event requirements for kind `37800`
-- removal semantics
-- baseline delegation semantics for removal
-- general adapter fidelity principles
-- first-pass IRC mapping semantics for observed IRC events
-- first-pass Overnet Program Runtime architecture
-- first-pass Overnet Program Protocol framing and envelope rules
-- first-pass Overnet Program service method definitions
-- first-pass auth-agent trust and session semantics
-
-These areas may still change. Fixture coverage does not by itself establish
-security, interoperability, or implementation conformance.
-
-## Current Specification Coverage
-
-### Core
-
-The core currently defines and/or constrains:
-
-- event kinds `7800`, `37800`, and `7801`
-- required Overnet tags
-- JSON `content` envelope with `provenance` and `body`
-- native versus adapted provenance
-- removal structure and baseline authorization
-- narrow delegation semantics for delegated removal
-
-### IRC Adapter
-
-The IRC adapter specification currently covers:
-
-- channel `PRIVMSG`
-- channel `NOTICE`
-- direct-message `PRIVMSG`
-- direct-message `NOTICE`
-- channel `TOPIC`
-- channel `JOIN`
-- channel `PART`
-- channel-context `QUIT`
-- channel `KICK`
-- network-scoped `NICK`
-- channel `MODE` as an observed raw mode-change event
-- optional identity enrichment fields
-
-The observational mapping preserves source IRC semantics. Separate optional
-sections now define presence snapshots, authoritative NIP-29 membership and
-moderation, server presentation, session delegation, and persistent nickname
-ownership. The naming companion adds optional hosted-channel registration and
-transfer. Claiming the observational baseline does not imply those profiles.
-
-The project now has initial draft runtime, protocol, and services specifications for Overnet programs, but they should still be treated as early design work rather than stable execution standards.
+Earlier checkpoints recorded working Perl core validation and IRC observation
+mapping alongside the first runtime and authentication drafts. These were
+partial implementation milestones, not conformance claims for later profiles.
 
 ## What Is Not Stable Yet
 
 The following areas should still be treated as open design territory:
 
-- broader application profile semantics
-- additional adapter families
+- broader application profiles, including chat, email, code hosting, marketplaces, and websites
+- additional adapters, including email and GitLab
 - storage/replication profiles
 - richer authority and moderation models
 - deployment validation of the specified presence and authoritative recovery rules

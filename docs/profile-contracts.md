@@ -165,9 +165,8 @@ An exact semantic version is equivalent to `=` followed by that version.
 Version comparison uses numeric `major`, `minor`, and `patch` components. V1
 does not define pre-release or build metadata.
 
-Dependency declarations do not import, inherit, override, or mutate definitions
-from another contract. They only allow a contract set validator to resolve
-explicit cross-contract reference targets.
+Dependencies enable the explicit cross-contract reference resolution in
+section 6.
 
 ## 4. Object Type Definitions
 
@@ -263,22 +262,8 @@ Profile contracts do not define event type semantics for kind `7801`. Kind
 
 ### 5.2 Object Type Link
 
-The `object_type` field identifies the object type targeted by the event type.
-
-The event type's `object_type` field corresponds to the event's `overnet_ot`
-tag value.
-
-When the `object_type` value starts with the current contract's `profile` value
-followed by a period, it identifies an object type defined by the same
-contract.
-
-When the `object_type` value does not start with the current contract's
-`profile` value followed by a period, it identifies an object type defined by a
-profile listed in `depends_on`.
-
-A contract document with an external `object_type` value covered by
-`depends_on` can be valid before the dependency contract is loaded. Loading and
-resolving the dependency contract is part of contract-set validation.
+The event type's `object_type` identifies its target object type and corresponds
+to the event's `overnet_ot` tag. Resolve it using section 6.
 
 ### 5.3 Required Tags
 
@@ -332,11 +317,8 @@ type to each declared reference tag, without marker-based disambiguation.
 
 If `required` is true, `tag` MUST NOT be null.
 
-If `target_object_type` is not null, it identifies an object type defined by the
-same contract or by a profile listed in `depends_on`.
-
-If `target_event_type` is not null, it identifies an event type defined by the
-same contract or by a profile listed in `depends_on`.
+Resolve the non-null target as an object type or event type, respectively,
+using section 6.
 
 When `required` is true, the reference is a required tag-carried reference.
 Section 8 defines profile-aware event validation for required tag-carried
@@ -390,51 +372,27 @@ contract alone is not sufficient to define encryption behavior.
 
 ## 6. Contract Composition
 
-Profile Contract v1 supports composition by loading multiple independent
-contracts as a contract set.
+A contract set is a selected validation context containing independent
+contracts, with at most one contract per `profile`. Each contract defines only
+its own namespace; definitions cannot override or replace another contract's
+definitions. Composition does not create a new wire format or import, inherit,
+or mutate definitions.
 
-A contract set is a selected validation context. It is not a new Overnet wire
-format.
+Use this procedure for event `object_type` links and non-null reference targets:
 
-Each contract owns only its own namespace. A contract's `object_types` and
-`event_types` keys remain constrained to that contract's `profile` namespace.
-Definitions in one contract cannot override or replace definitions in another
-contract.
+1. If the target starts with the current contract's `profile` followed by a
+   period, it is local and identifies a type defined in that contract.
+2. Otherwise, it is external. Its name must start with a declared `depends_on`
+   profile followed by a period. Individual contract-document validation checks
+   this declaration without requiring the dependency to be loaded yet.
+3. During contract-set validation, resolve the external target by loading the
+   dependency from the selected set, checking that its `profile_version`
+   satisfies the declared `version`, and checking that the target exists in
+   its `object_types` or `event_types`, as appropriate.
 
-In V1, composition applies to `references` entries and event type
-`object_type` links. An object type's `state_event_type` field remains a
-same-contract link.
-
-A reference target or event `object_type` target is local when it starts with
-the current contract's `profile` value followed by a period.
-
-A reference target or event `object_type` target is external when it does not
-start with the current contract's `profile` value followed by a period.
-
-An external target is valid only when its type name starts with the `profile`
-value of an entry in `depends_on` followed by a period.
-
-A contract-set validator resolves external targets by loading the referenced
-dependency contract, checking that the dependency contract's `profile_version`
-satisfies the dependency `version` requirement, and then checking that the
-target object or event type exists in that dependency contract.
-
-A contract set is invalid when it contains more than one contract for the same
-`profile` value.
-
-A contract document with external targets covered by `depends_on` can be valid
-before dependency contracts are loaded. Loading and resolving the dependency
-contracts is part of contract-set validation.
-
-If a dependency contract is not available in the selected contract set,
-contract-set validation fails. That failure does not make otherwise core-valid
-events invalid at the core protocol level.
-
-If a dependency contract is available but its `profile_version` does not satisfy
-the dependency `version` requirement, contract-set validation fails.
-
-If an external reference target or event `object_type` target does not exist in
-the resolved dependency contract, contract-set validation fails.
+A missing dependency, incompatible version, or absent target makes contract-set
+validation fail. This does not change an event's validity under the core.
+An object's `state_event_type` is always a same-contract link (section 4.2).
 
 ## 7. Fixtures
 

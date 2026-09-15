@@ -271,17 +271,12 @@ The program MUST begin the session by sending a notification with:
 
 - `method` value `program.hello`
 
-The `params` object for `program.hello` MUST include:
+`program.hello` parameters (fields marked `yes` are REQUIRED; `no` are OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `program_id` | string | yes | Program identity as asserted by the program |
 | `supported_protocol_versions` | array of strings | yes | Protocol versions the program can speak |
-
-The `params` object for `program.hello` MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `program_version` | string | no | Program implementation version |
 | `metadata` | object | no | Additional startup metadata |
 
@@ -346,17 +341,12 @@ The runtime MAY emit a notification with:
 
 When the runtime emits `runtime.fatal`, it MUST terminate the session after sending the notification if it can do so safely.
 
-The `params` object for `runtime.fatal` MUST include:
+`runtime.fatal` parameters (fields marked `yes` are REQUIRED; `no` are OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `code` | string | yes | Stable fatal error code |
 | `message` | string | yes | Human-readable fatal error message |
-
-The `params` object for `runtime.fatal` MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `phase` | string | no | Session phase such as `handshake` |
 | `details` | object | no | Structured fatal-error detail |
 

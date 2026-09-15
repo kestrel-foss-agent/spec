@@ -197,14 +197,9 @@ Companion specifications MAY define narrower action types so long as they preser
 
 ### 4.9 Session
 
-A session is one short-lived authorization context binding all of the following:
-
-- one local identity
-- one auth-agent client or program identity
-- one remote service identity or provisional locator trust context
-- one scope
-- one action type or compatible action family
-- one expiry boundary
+A session is a short-lived authorization context with the identity, caller,
+service, scope, approved action or compatible action family, and expiry
+bindings defined in section 9.2.
 
 ### 4.10 Session Artifact
 
@@ -246,16 +241,10 @@ A companion specification MAY require use of the auth agent for specific authent
 
 ### 5.3 The Agent Is Not a Generic Signing Oracle
 
-An auth agent MUST NOT sign arbitrary opaque material merely because a local client asked it to do so.
-
-An auth agent MUST only approve request types that it:
-
-- recognizes
-- can validate structurally
-- can explain meaningfully to the user
-- can bind to explicit trust and approval policy
-
-If an auth-agent client submits an unrecognized or semantically opaque request, the auth agent MUST reject it.
+An auth agent MUST reject unrecognized or semantically opaque requests. It
+MUST only approve request types it can structurally validate, explain
+meaningfully to the user, and bind to explicit trust and approval policy.
+A client's request alone does not authorize signing arbitrary opaque material.
 
 ## 6. Local Identity and Secret Backend Model
 
@@ -381,74 +370,10 @@ it MUST cancel that operation. Retained session state MUST be checked for expiry
 and current policy before reuse; stored artifacts do not authorize new signing.
 Browser document lifetime and reconnection are defined by the browser binding.
 
-## 6A. Reference Implementation Config Example
+<a id="6a-reference-implementation-config-example"></a>
 
-This section is informative.
-
-The `core-perl` reference implementation currently uses one JSON config file for the local auth-agent daemon.
-
-Example:
-
-```json
-{
-  "daemon": {
-    "endpoint": "/tmp/overnet-auth.sock"
-  },
-  "identities": [
-    {
-      "identity_id": "default",
-      "backend_type": "pass",
-      "backend_config": {
-        "entry": "overnet-priv-key"
-      },
-      "public_identity": {
-        "scheme": "nostr.pubkey",
-        "value": "274722f14ff06e2a790322ae1cee2d28c9cb0ffcd18d78d3bc7cca3f19e9764d"
-      }
-    }
-  ],
-  "policies": [
-    {
-      "identity_id": "default",
-      "program_id": "irc.bridge",
-      "locator": "irc://irc.example.test/overnet",
-      "scope": "irc://irc.example.test/overnet",
-      "action": "session.authenticate"
-    },
-    {
-      "identity_id": "default",
-      "program_id": "irc.bridge",
-      "locator": "irc://irc.example.test/overnet",
-      "scope": "irc://irc.example.test/overnet",
-      "action": "session.delegate"
-    }
-  ]
-}
-```
-
-`program_id` names the client program the policy authorizes, and it is matched
-exactly against the authenticated caller binding required by section 10.1.1.
-This configuration example assumes that binding exists; supplying the same
-string in a request is not sufficient. The value above authorizes the IRC auth
-bridge; a different client requires its own policies, so the local IRC proxy —
-which authorizes as
-`irc.proxy` — is not covered by these. An agent with no matching policy has no
-way to ask a person for approval and refuses the request, so a `program_id` that
-does not name the client actually connecting presents as an approval failure
-rather than as a configuration mismatch.
-
-Both actions are required for a client that delegates: `session.authenticate`
-alone admits the client and then refuses the delegation it needs to act on an
-authoritative channel.
-
-The reference implementation currently recognizes:
-
-- `daemon.endpoint`
-- `daemon.socket_mode`
-- `identities`
-- `policies`
-- `service_pins`
-- `sessions`
+For the Perl daemon's implementation-specific configuration, see the
+[informative configuration guide](operations/perl-auth-agent.md).
 
 ## 7. Remote Service Identity and Trust
 
@@ -499,18 +424,23 @@ The auth agent MUST NOT silently replace a pinned service identity merely becaus
 
 ### 8.1 Structured Request Context
 
-An auth-agent request MUST provide enough structured context for the agent to evaluate and explain the requested action.
+An auth-agent request MUST identify these five dimensions so the agent can
+evaluate and explain the requested action:
 
-At minimum, that context MUST include:
+| Dimension | Meaning |
+|---|---|
+| Local identity | The requested identity or identity-selection context |
+| Requesting program | The program or bridge identity; native caller verification follows section 10.1.1 |
+| Remote service | The cryptographic service identity or provisional locator trust context from section 7 |
+| Scope | The remote authentication context to which the request applies |
+| Action | The requested action type from section 4.8 |
 
-- the requesting program identity
-- the local identity being requested or the identity-selection context
-- the remote service identity or provisional locator context
-- one or more locators
-- the requested scope
-- the requested action type
-- any challenge data required by the shared exchange or companion specification
-- any requested delegation or session parameters required by that exchange
+Approval policies and sessions bind these same dimensions as specified below.
+This is shared terminology; each method defines its own request fields.
+
+The request MUST also provide one or more locators and any challenge,
+delegation, or session parameters required by the shared exchange or companion
+specification.
 
 ### 8.2 Human-Readable Approval
 
@@ -530,21 +460,17 @@ An auth agent SHOULD avoid exposing only raw protocol fields when a clearer expl
 
 ### 8.3 Reusable Policy Unit
 
-Reusable approval policy MUST be keyed narrowly enough to avoid accidental trust widening.
-
-At minimum, a reusable policy record MUST bind:
-
-- one local identity
-- one requesting program or bridge identity
-- one remote service identity, or one provisional exact locator trust record
-- one scope
-- one action type
-
-An implementation MAY bind policy more narrowly, but it MUST NOT bind policy more broadly than these baseline dimensions.
+A reusable approval policy MUST bind all five dimensions in section 8.1. It
+MUST select one concrete local identity, one requesting program or bridge, one
+remote service identity or provisional exact locator trust record, one scope,
+and one action type. An implementation MAY bind policy more narrowly, but MUST
+NOT broaden it beyond these dimensions.
 
 ### 8.4 Headless Behavior
 
-Whether an interactive approval channel is available is a property of the auth agent's own environment. The auth agent MUST determine this for itself. It MUST NOT treat any request-supplied signal, such as a client-provided interactivity flag, as evidence that a user is present or that a request has been approved. A requesting program cannot vouch for its own approval.
+The agent MUST determine whether its environment provides an interactive
+approval channel. It MUST NOT treat client-supplied signals, including
+interactivity flags, as evidence of user presence or approval.
 
 If no approval UI or TTY is available and no existing reusable policy authorizes the request:
 
@@ -559,13 +485,9 @@ An operator MAY configure an auth agent to run in an unattended auto-approval mo
 
 ### 8.5 Approval Reuse
 
-If an incoming request matches an existing reusable policy exactly under section 8.3:
-
-- the auth agent MAY approve it automatically
-
-If any relevant dimension differs:
-
-- the auth agent MUST treat it as a new approval decision or reject it
+The agent MAY automatically approve a request that exactly matches an existing
+reusable policy under section 8.3. If any relevant dimension differs, it MUST
+treat the request as a new approval decision or reject it.
 
 ## 9. Session Model
 
@@ -577,26 +499,18 @@ A successful auth flow SHOULD normally result in one short-lived session or sess
 
 ### 9.2 Session Binding
 
-A session MUST be bound to:
-
-- one local identity
-- one requesting program or bridge identity
-- one remote service identity or provisional exact locator trust record
-- one scope
-- one approved action context
-- one expiry
+A session MUST bind the same local identity, requesting program, remote service
+or exact provisional locator, and scope dimensions as a reusable policy
+(section 8.3), together with one approved action context and one expiry.
 
 ### 9.3 Session Renewal
 
-The auth agent MAY automatically renew a session only when:
-
-- the renewal request matches existing policy
-- the local identity is the same
-- the remote service identity or exact provisional locator context is the same
-- the scope is the same
-- the action type is the same or explicitly compatible under the companion specification
-
-Otherwise the auth agent MUST prompt again or fail closed.
+The agent MAY automatically renew a session only when the request matches
+existing policy and preserves the session's local identity, remote service
+identity or exact provisional locator context, and scope. For automatic renewal,
+the action type MUST be unchanged or explicitly compatible under the companion
+specification.
+Otherwise the agent MUST prompt again or fail closed.
 
 ### 9.4 Session Revocation and Expiry
 
@@ -814,9 +728,7 @@ Implementations MAY define additional methods, but they MUST NOT weaken the base
 
 ### 10.5 `agent.info`
 
-Purpose:
-
-- discover agent version and capabilities
+Discover agent version and capabilities.
 
 Successful result MAY include:
 
@@ -829,9 +741,7 @@ Successful result MAY include:
 
 ### 10.6 `identities.list`
 
-Purpose:
-
-- list local identities available to the current user and policy context
+List local identities available to the current user and policy context.
 
 Successful result:
 
@@ -862,9 +772,7 @@ The agent MAY additionally include:
 
 ### 10.7 `policies.list`
 
-Purpose:
-
-- inspect reusable approval policy currently known to the auth agent
+Inspect reusable approval policy currently known to the auth agent.
 
 Successful result:
 
@@ -889,9 +797,7 @@ Each policy descriptor MAY additionally include:
 
 ### 10.8 `policies.grant`
 
-Purpose:
-
-- create one reusable approval policy in the local auth agent
+Create one reusable approval policy in the local auth agent.
 
 Request parameters MUST include:
 
@@ -923,9 +829,7 @@ Successful result MUST include:
 
 ### 10.9 `policies.revoke`
 
-Purpose:
-
-- remove one reusable approval policy from the local auth agent
+Remove one reusable approval policy from the local auth agent.
 
 Request parameters MUST include:
 
@@ -941,9 +845,7 @@ Successful result MAY include:
 
 ### 10.10 `service_pins.list`
 
-Purpose:
-
-- inspect currently pinned remote service identities
+Inspect currently pinned remote service identities.
 
 Successful result:
 
@@ -960,9 +862,7 @@ Each service-pin descriptor MUST include:
 
 ### 10.11 `service_pins.set`
 
-Purpose:
-
-- pin one remote service identity to one locator explicitly
+Pin one remote service identity to one locator explicitly.
 
 Request parameters MUST include:
 
@@ -980,9 +880,7 @@ Successful result MAY include:
 
 ### 10.12 `service_pins.forget`
 
-Purpose:
-
-- remove one pinned remote service identity by locator
+Remove one pinned remote service identity by locator.
 
 Request parameters MUST include:
 
@@ -998,9 +896,7 @@ Successful result MAY include:
 
 ### 10.13 `sessions.list`
 
-Purpose:
-
-- inspect locally tracked session state currently known to the auth agent
+Inspect locally tracked session state currently known to the auth agent.
 
 Successful result:
 
@@ -1026,13 +922,10 @@ The session descriptor MAY additionally include:
 
 ### 10.14 `sessions.authorize`
 
-Purpose:
+Evaluate an authentication request, obtain approval if required, and return
+one or more signed artifacts or session artifacts.
 
-- evaluate one current auth request
-- obtain approval if required
-- return one or more signed artifacts or session artifacts
-
-Request parameters MUST include:
+Request parameters (fields marked `yes` are REQUIRED; `no` are OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1041,32 +934,22 @@ Request parameters MUST include:
 | `scope` | string | yes | Requested scope |
 | `action` | string | yes | Requested action type |
 | `artifacts` | array | yes | Requested artifact descriptions |
-
-The request parameters MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `identity_id` | string | no | Requested local identity |
 | `challenge` | object | no | Shared-exchange or companion-spec-defined challenge context |
 | `interactive` | boolean | no | Whether prompting is permitted; default `true` |
 | `bridge_context` | object | no | Additional non-secret bridge context |
 
-The `service` object MUST include:
+The `service` object MUST include `locators` and SHOULD include
+`service_identity` when defined and a `display` label:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `locators` | array | yes | Non-empty array of locators |
-
-The `service` object SHOULD include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `service_identity` | object | no | Stable cryptographic service identity when defined |
 | `display` | string | no | User-facing service label |
 
-If `service_identity` is absent:
-
-- the auth agent MUST treat the request as provisional locator trust under section 7.2
+If `service_identity` is absent, the agent MUST apply provisional locator trust
+under section 7.2.
 
 Each requested artifact description MUST include:
 
@@ -1081,17 +964,12 @@ The auth agent MUST reject:
 - unknown artifact types
 - semantically incomplete requests for the recognized action and artifact combination
 
-Successful result MUST include:
+Successful result (fields marked `yes` are REQUIRED; `no` are OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `identity_id` | string | yes | Local identity used |
 | `artifacts` | array | yes | Approved artifacts |
-
-The result MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `session_handle` | object | no | Opaque local handle for later renewal or revocation |
 | `service_pin_state` | string | no | `known`, `first_contact`, or `provisional` |
 
@@ -1196,20 +1074,13 @@ An IRC bridge MAY then base64-encode the returned `nostr.event` artifact into th
 
 ### 10.15 `sessions.renew`
 
-Purpose:
+Renew one still-recognized session context.
 
-- renew one still-recognized session context
-
-Request parameters MUST include:
+Request parameters (fields marked `yes` are REQUIRED; `no` are OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `session_handle` | object | yes | Opaque local session handle |
-
-The request MAY additionally include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `challenge` | object | no | New challenge material for renewal |
 | `interactive` | boolean | no | Whether prompting is permitted; default `true` |
 
@@ -1224,9 +1095,7 @@ The successful result shape is the same as `sessions.authorize`.
 
 ### 10.16 `sessions.revoke`
 
-Purpose:
-
-- drop one locally cached session context
+Drop one locally cached session context.
 
 Request parameters MUST include:
 
@@ -1325,14 +1194,8 @@ When it does so:
 
 ### 12.1 No Silent Trust Widening
 
-An auth agent MUST NOT silently widen trust across:
-
-- identities
-- programs or bridges
-- services
-- locators
-- scopes
-- action types
+An auth agent MUST NOT silently widen trust across the five dimensions in
+section 8.1, or across locators within the service context.
 
 ### 12.2 Replay Protection
 

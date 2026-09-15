@@ -101,9 +101,7 @@ The configuration service exists so that a program may inspect the currently act
 
 ### 4.2 `config.get`
 
-Required permission:
-
-- `config.read`
+Required permission: `config.read`.
 
 Request:
 
@@ -124,9 +122,7 @@ Successful result:
 
 ### 4.3 `config.describe`
 
-Required permission:
-
-- `config.read`
+Required permission: `config.read`.
 
 Successful result MAY include:
 
@@ -163,15 +159,14 @@ Programs MUST treat secret handles as sensitive values and SHOULD avoid logging 
 
 ### 5.3 `secrets.get`
 
-Required permission:
-
-- `secrets.read`
+Required permission: `secrets.read`.
 
 Request parameters:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | yes | Runtime-known secret identifier |
+| `purpose` | string | no | Declared intended use for the issued handle |
 
 Successful result:
 
@@ -190,12 +185,6 @@ The `secret_handle` object MUST include:
 The runtime MUST NOT return the raw secret value as part of the baseline `secrets.get` response.
 
 If the runtime cannot securely issue secret handles for a given program instance, the secrets service SHOULD be unavailable for that instance rather than falling back to returning raw secret plaintext.
-
-The `params` object for `secrets.get` MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `purpose` | string | no | Declared intended use for the issued handle |
 
 Production-oriented runtimes SHOULD require `purpose` so that secret handles can be bound to an explicit intended use.
 
@@ -397,75 +386,19 @@ The runtime MUST treat document keys as exact strings.
 
 This specification does not define a universal path syntax beyond exact string keys.
 
-### 6.3 `storage.put`
+<a id="63-storageput"></a>
+<a id="64-storageget"></a>
+<a id="65-storagedelete"></a>
+<a id="66-storagelist"></a>
 
-Required permission:
+### 6.3 Storage Methods
 
-- `storage.write`
-
-Request parameters:
-
-| Field | Type | Required | Description |
+| Method | Required permission | Request parameters | Successful result |
 |---|---|---|---|
-| `key` | string | yes | Document key |
-| `value` | object | yes | Stored JSON object |
-
-Successful result:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `key` | string | yes | Stored document key |
-
-### 6.4 `storage.get`
-
-Required permission:
-
-- `storage.read`
-
-Request parameters:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `key` | string | yes | Document key |
-
-Successful result:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `key` | string | yes | Document key |
-| `value` | object | yes | Stored JSON object |
-
-### 6.5 `storage.delete`
-
-Required permission:
-
-- `storage.write`
-
-Request parameters:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `key` | string | yes | Document key |
-
-Successful result MAY be an empty object.
-
-### 6.6 `storage.list`
-
-Required permission:
-
-- `storage.read`
-
-Request parameters:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `prefix` | string | no | Key prefix filter |
-
-Successful result:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `keys` | array of strings | yes | Matching keys visible to the program |
+| `storage.put` | `storage.write` | Required `key` (string) and `value` (JSON object) | Required `key` (string) identifying the stored document |
+| `storage.get` | `storage.read` | Required `key` (string) | Required `key` (string) and `value` (stored JSON object) |
+| `storage.delete` | `storage.write` | Required `key` (string) | MAY be an empty object |
+| `storage.list` | `storage.read` | Optional `prefix` (string) to filter keys | Required `keys` (array of strings) containing matching keys visible to the program |
 
 ## 7. Append-Only Event Storage Service
 
@@ -483,9 +416,7 @@ This service is not defined as a full relational query layer.
 
 ### 7.2 `events.append`
 
-Required permission:
-
-- `events.append`
+Required permission: `events.append`.
 
 Request parameters:
 
@@ -503,9 +434,7 @@ Successful result:
 
 ### 7.3 `events.read`
 
-Required permission:
-
-- `events.read`
+Required permission: `events.read`.
 
 Request parameters:
 
@@ -537,9 +466,7 @@ The subscription service allows programs to receive Overnet data or runtime-mana
 
 ### 8.2 `subscriptions.open`
 
-Required permission:
-
-- `subscriptions.read`
+Required permission: `subscriptions.read`.
 
 Request parameters:
 
@@ -576,9 +503,7 @@ Successful result:
 
 ### 8.3 `subscriptions.close`
 
-Required permission:
-
-- `subscriptions.read`
+Required permission: `subscriptions.read`.
 
 Request parameters:
 
@@ -609,7 +534,7 @@ The baseline `item_type` values are:
 
 When `item_type` is `capability`, the `data` object MUST use the same baseline capability advertisement object shape defined for `overnet.emit_capabilities`.
 
-When `item_type` is `private_message`, the `data` object MUST include:
+For `private_message` items, `data` has these fields (`yes` = REQUIRED, `no` = OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -617,11 +542,6 @@ When `item_type` is `private_message`, the `data` object MUST include:
 | `private_type` | string | yes | Logical private-message item type |
 | `object_type` | string | yes | Logical private-message object type |
 | `object_id` | string | yes | Logical private-message object identifier |
-
-When `item_type` is `private_message`, the `data` object MAY additionally include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `decrypted_rumor` | object | no | Runtime-validated decrypted rumor object when the trusted-decrypted candidate form was used |
 | `sender_identity` | string | no | Cleartext routing or presentational sender identity supplied by the ingress boundary |
 
@@ -656,9 +576,7 @@ This document does not define the full Nostr filter language.
 
 ### 9.3 `nostr.publish_event`
 
-Required permission:
-
-- `nostr.write`
+Required permission: `nostr.write`.
 
 Request parameters:
 
@@ -680,9 +598,7 @@ The runtime MUST pass the supplied event object to the underlying Nostr publish 
 
 ### 9.4 `nostr.query_events`
 
-Required permission:
-
-- `nostr.read`
+Required permission: `nostr.read`.
 
 Request parameters:
 
@@ -702,9 +618,7 @@ The returned `events` array MUST contain full Nostr event objects.
 
 ### 9.5 `nostr.open_subscription`
 
-Required permission:
-
-- `nostr.read`
+Required permission: `nostr.read`.
 
 Request parameters:
 
@@ -735,9 +649,7 @@ For relay-backed Nostr subscriptions:
 
 ### 9.6 `nostr.read_subscription_snapshot`
 
-Required permission:
-
-- `nostr.read`
+Required permission: `nostr.read`.
 
 Request parameters:
 
@@ -765,9 +677,7 @@ When `refresh` is supplied:
 
 ### 9.7 `nostr.close_subscription`
 
-Required permission:
-
-- `nostr.read`
+Required permission: `nostr.read`.
 
 Request parameters:
 
@@ -809,9 +719,7 @@ The timers service allows a program to request runtime-managed future callbacks.
 
 ### 10.2 `timers.schedule`
 
-Required permission:
-
-- `timers.write`
+Required permission: `timers.write`.
 
 Request parameters:
 
@@ -833,9 +741,7 @@ Successful result:
 
 ### 10.3 `timers.cancel`
 
-Required permission:
-
-- `timers.write`
+Required permission: `timers.write`.
 
 Request parameters:
 
@@ -867,9 +773,7 @@ The runtime MUST validate these outputs before accepting them.
 
 ### 11.2 `overnet.emit_event`
 
-Required permission:
-
-- `overnet.emit_event`
+Required permission: `overnet.emit_event`.
 
 Request parameters:
 
@@ -886,9 +790,7 @@ Successful result:
 
 ### 11.3 `overnet.emit_state`
 
-Required permission:
-
-- `overnet.emit_state`
+Required permission: `overnet.emit_state`.
 
 Request parameters:
 
@@ -905,9 +807,7 @@ Successful result:
 
 ### 11.4 `overnet.emit_private_message`
 
-Required permission:
-
-- `overnet.emit_private_message`
+Required permission: `overnet.emit_private_message`.
 
 Request parameters:
 
@@ -915,16 +815,12 @@ Request parameters:
 |---|---|---|---|
 | `message` | object | yes | Candidate encrypted private-message transport object |
 
-The `message` object MUST include:
+The `message` fields are listed below; `transport` is REQUIRED, with other
+fields subject to the candidate-form requirements below:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `transport` | object | yes | Candidate visible wrapped transport object |
-
-The `message` object MAY also include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `private_type` | string | no | Required when the candidate uses the opaque endpoint-blind form |
 | `object_type` | string | no | Required when the candidate uses the opaque endpoint-blind form |
 | `object_id` | string | no | Required when the candidate uses the opaque endpoint-blind form |
@@ -957,9 +853,7 @@ Successful result:
 
 ### 11.5 `overnet.emit_capabilities`
 
-Required permission:
-
-- `overnet.emit_capabilities`
+Required permission: `overnet.emit_capabilities`.
 
 Request parameters:
 
@@ -967,17 +861,12 @@ Request parameters:
 |---|---|---|---|
 | `capabilities` | array | yes | Candidate capability advertisement objects |
 
-Each capability advertisement object MUST include:
+Capability advertisement fields (`yes` = REQUIRED, `no` = OPTIONAL):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | yes | Capability name |
 | `version` | string | yes | Capability version identifier |
-
-Each capability advertisement object MAY include:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
 | `details` | object | no | Structured capability-specific metadata |
 
 For `overnet.emit_event` and `overnet.emit_state`, the runtime MUST interpret the supplied object as the full candidate wire-format event to validate, not as a partial draft requiring runtime completion.
@@ -1007,9 +896,7 @@ This baseline surface is intentionally narrow. Later revisions MAY define richer
 
 ### 12.2 `adapters.open_session`
 
-Required permission:
-
-- `adapters.use`
+Required permission: `adapters.use`.
 
 Request parameters:
 
@@ -1057,9 +944,7 @@ Successful result:
 
 ### 12.3 `adapters.map_input`
 
-Required permission:
-
-- `adapters.use`
+Required permission: `adapters.use`.
 
 Request parameters:
 
@@ -1084,9 +969,7 @@ If a later adapter companion specification requires secret-bearing operational i
 
 ### 12.4 `adapters.derive`
 
-Required permission:
-
-- `adapters.use`
+Required permission: `adapters.use`.
 
 Request parameters:
 
@@ -1108,9 +991,7 @@ If `capabilities` is present, each item MUST use the same baseline capability ob
 
 ### 12.5 `adapters.close_session`
 
-Required permission:
-
-- `adapters.use`
+Required permission: `adapters.use`.
 
 Request parameters:
 

@@ -301,77 +301,34 @@ All mapped Overnet events MUST satisfy the core event tag requirements defined
 in [Overnet Core §6.3.1](../core.md#631-required-nostr-tags), including the
 single-letter compatibility mirror tags.
 
-### 8.1 Channel `PRIVMSG`
+<a id="81-channel-privmsg"></a>
+<a id="82-channel-notice"></a>
+<a id="83-direct-message-privmsg"></a>
+<a id="84-direct-message-notice"></a>
 
-An IRC `PRIVMSG` sent to a channel target MUST be mapped to an Overnet event with:
+### 8.1 Messages and Notices
 
-- `kind` `7800`
-- `overnet_et` value `chat.message`
-- `overnet_ot` value `chat.channel`
-- `overnet_oid` value equal to the mapped IRC channel object identifier
+The adapter MUST map each observed message or notice as follows:
 
-The event `body` MUST include:
+| IRC command | Target | `overnet_et` | `overnet_ot` | `overnet_oid` |
+|---|---|---|---|---|
+| `PRIVMSG` | Channel | `chat.message` | `chat.channel` | Mapped channel object identifier |
+| `NOTICE` | Channel | `chat.notice` | `chat.channel` | Mapped channel object identifier |
+| `PRIVMSG` | Non-channel | `chat.dm_message` | `chat.dm` | Mapped direct-message object identifier |
+| `NOTICE` | Non-channel | `chat.dm_notice` | `chat.dm` | Mapped direct-message object identifier |
 
-| Field | Type | Description |
-|---|---|---|
-| `text` | string | The channel message text as observed by the adapter |
+Each event MUST use kind `7800` and include `body.text` as a string containing
+its message or notice text as observed by the adapter. Object identifiers
+follow section 7. The body MAY include `irc_identity` under section 6.1.
 
-The adapter MAY include additional adapter-defined fields in `body` when necessary, but those fields MUST NOT change the required interpretation of `text`.
+For channel `PRIVMSG`, the adapter MAY include additional adapter-defined body
+fields when necessary, but they MUST NOT change the required meaning of `text`.
 
-### 8.2 Channel `NOTICE`
+<a id="841-relationship-to-private-messaging-transport"></a>
 
-An IRC `NOTICE` sent to a channel target MUST be mapped to an Overnet event with:
+### 8.2 Relationship to Private Messaging Transport
 
-- `kind` `7800`
-- `overnet_et` value `chat.notice`
-- `overnet_ot` value `chat.channel`
-- `overnet_oid` value equal to the mapped IRC channel object identifier
-
-The event `body` MUST include:
-
-| Field | Type | Description |
-|---|---|---|
-| `text` | string | The channel notice text as observed by the adapter |
-
-The event `body` MAY include `irc_identity` as defined in section 6.1.
-
-### 8.3 Direct-Message `PRIVMSG`
-
-An IRC `PRIVMSG` sent to a non-channel target MUST be mapped to an Overnet event with:
-
-- `kind` `7800`
-- `overnet_et` value `chat.dm_message`
-- `overnet_ot` value `chat.dm`
-- `overnet_oid` value equal to the mapped direct-message object identifier
-
-The event `body` MUST include:
-
-| Field | Type | Description |
-|---|---|---|
-| `text` | string | The direct-message text as observed by the adapter |
-
-The event `body` MAY include `irc_identity` as defined in section 6.1.
-
-### 8.4 Direct-Message `NOTICE`
-
-An IRC `NOTICE` sent to a non-channel target MUST be mapped to an Overnet event with:
-
-- `kind` `7800`
-- `overnet_et` value `chat.dm_notice`
-- `overnet_ot` value `chat.dm`
-- `overnet_oid` value equal to the mapped direct-message object identifier
-
-The event `body` MUST include:
-
-| Field | Type | Description |
-|---|---|---|
-| `text` | string | The direct-message notice text as observed by the adapter |
-
-The event `body` MAY include `irc_identity` as defined in section 6.1.
-
-### 8.4.1 Relationship to Private Messaging Transport
-
-Sections 8.3 and 8.4 define the logical Overnet semantics of IRC direct messages and notices.
+Section 8.1 defines the logical Overnet semantics of IRC direct messages and notices.
 
 If an implementation carries those direct-message semantics across relays or across any boundary where generic relay operators are not intended to read the message body, the implementation SHOULD use the [Overnet Private Messaging Specification](../private-messaging.md).
 
@@ -393,7 +350,9 @@ An implementation MAY additionally support an endpoint-blind E2E IRC client prof
 
 When an implementation supports that endpoint-blind E2E IRC client profile, the implementation MUST apply the opaque endpoint-blind candidate rules defined by the [Overnet Private Messaging Specification](../private-messaging.md).
 
-### 8.5 Channel `TOPIC`
+<a id="85-channel-topic"></a>
+
+### 8.3 Channel `TOPIC`
 
 An IRC `TOPIC` command sent to a channel target MUST be mapped to an Overnet state event with:
 
@@ -415,7 +374,9 @@ An empty topic string is valid and represents a channel topic that has been clea
 
 An IRC `TOPIC` mapping defined by this specification MUST target a channel object. A `TOPIC` command sent to a non-channel target is invalid for this adapter version.
 
-### 8.6 Channel `JOIN`
+<a id="86-channel-join"></a>
+
+### 8.4 Channel `JOIN`
 
 An IRC `JOIN` observed for a channel target MUST be mapped to an Overnet event with:
 
@@ -428,7 +389,9 @@ The event `body` MAY include `irc_identity` as defined in section 6.1.
 
 An IRC `JOIN` mapping defined by this specification MUST target a channel object. A `JOIN` command sent to a non-channel target is invalid for this adapter version.
 
-### 8.7 Channel `PART`
+<a id="87-channel-part"></a>
+
+### 8.5 Channel `PART`
 
 An IRC `PART` observed for a channel target MUST be mapped to an Overnet event with:
 
@@ -447,7 +410,9 @@ The event `body` MAY include `irc_identity` as defined in section 6.1.
 
 An IRC `PART` mapping defined by this specification MUST target a channel object. A `PART` command sent to a non-channel target is invalid for this adapter version.
 
-### 8.8 Channel `QUIT`
+<a id="88-channel-quit"></a>
+
+### 8.6 Channel `QUIT`
 
 An IRC `QUIT` observed in channel context MUST be mapped to an Overnet event with:
 
@@ -466,7 +431,9 @@ The event `body` MAY include `irc_identity` as defined in section 6.1.
 
 An IRC `QUIT` mapping defined by this specification MUST include a channel target naming the channel context in which the quit was observed. A `QUIT` command sent without a channel target is invalid for this adapter version.
 
-### 8.9 Channel `KICK`
+<a id="89-channel-kick"></a>
+
+### 8.7 Channel `KICK`
 
 An IRC `KICK` observed for a channel target MUST be mapped to an Overnet event with:
 
@@ -493,7 +460,9 @@ An IRC `KICK` mapping defined by this specification MUST target a channel object
 
 The adapter input for `KICK` MUST provide the kicked IRC nick separately from the channel target. This specification refers to that value as `target_nick`.
 
-### 8.10 Network `NICK`
+<a id="810-network-nick"></a>
+
+### 8.8 Network `NICK`
 
 An IRC `NICK` observed on an IRC network MUST be mapped to an Overnet event with:
 
@@ -517,7 +486,9 @@ The adapter input for `NICK` MUST provide the new IRC nick separately from the n
 
 `NICK` is network-scoped. A conforming mapping MUST NOT treat a nick change as specific to one channel object.
 
-### 8.11 Channel `MODE`
+<a id="811-channel-mode"></a>
+
+### 8.9 Channel `MODE`
 
 An IRC `MODE` observed for a channel target MUST be mapped to an Overnet event with:
 
@@ -546,7 +517,9 @@ The adapter input for `MODE` MUST provide the raw mode string separately from th
 
 This mapping is observational. It records that an IRC mode change was observed. It does not by itself define canonical channel state, channel privilege state, or native Overnet moderation authority.
 
-### 8.12 Derived Channel Presence State
+<a id="812-derived-channel-presence-state"></a>
+
+### 8.10 Derived Channel Presence State
 
 An implementation MAY publish a derived channel presence snapshot for an IRC channel as a regular Overnet event with:
 
@@ -602,7 +575,9 @@ The adapted provenance on this derived state MUST:
 
 When this derived view is published, the implementation MUST derive it only from observed IRC events. At minimum, `JOIN`, `PART`, `QUIT`, `KICK`, and `NICK` MUST affect the derived membership view in the obvious IRC-semantic direction.
 
-### 8.13 Channel Message Example
+<a id="813-channel-message-example"></a>
+
+### 8.11 Channel Message Example
 
 The following example is informative:
 
@@ -623,7 +598,9 @@ The following example is informative:
 }
 ```
 
-### 8.14 Direct-Message Example
+<a id="814-direct-message-example"></a>
+
+### 8.12 Direct-Message Example
 
 The following example is informative:
 
@@ -722,7 +699,9 @@ This specification also defines an optional profile for implementations that are
 
 This profile MUST reuse `NIP-29` group authority as the source of truth for membership, moderation, and channel-flag state. It MUST NOT define a separate generic Overnet-native channel-governance model for those channels.
 
-This profile applies only to channels that the implementation itself hosts authoritatively. It does not apply to IRC channels that are merely adapted from an external IRC network.
+This profile applies only to channels the implementation hosts authoritatively,
+not channels observed on an external IRC network. An implementation claiming
+this profile is called an *authoritative implementation* below.
 
 The optional namespace-aware binding in section 11.3.1 adds verifiable name
 registration and hosting discovery. Deployments that use only a statically
@@ -742,7 +721,7 @@ This section does not define one mandatory IRC-side authentication mechanism for
 
 #### 11.2.1 `OVERNETAUTH` Explicit Pubkey Binding
 
-An implementation claiming support for the authoritative profile in section 11.1 MAY expose an explicit registered-client command surface for authoritative pubkey binding:
+An authoritative implementation MAY expose an explicit registered-client command surface for authoritative pubkey binding:
 
 - `OVERNETAUTH CHALLENGE`
 - `OVERNETAUTH AUTH <base64_json_event>`
@@ -761,7 +740,7 @@ For this command surface:
 
 #### 11.2.2 Session-Scoped Delegation for Relay-Backed Authoritative Writes
 
-If an implementation claiming the authoritative profile in section 11.1 publishes authoritative `NIP-29` control events through an external relay on behalf of the authenticated IRC user, it MAY use one session-scoped delegated signing key for that IRC client connection.
+If an authoritative implementation publishes authoritative `NIP-29` control events through an external relay on behalf of the authenticated IRC user, it MAY use one session-scoped delegated signing key for that IRC client connection.
 
 When this delegation model is used:
 
@@ -787,7 +766,7 @@ Successful relay-side grant verification establishes only that the signing sessi
 
 #### 11.2.3 Optional SASL `NOSTR` Binding Surface
 
-An implementation claiming support for the authoritative profile in section 11.1 MAY expose the same authoritative pubkey binding and optional session delegation through IRCv3 capability `sasl` with mechanism name `NOSTR`.
+An authoritative implementation MAY expose the same authoritative pubkey binding and optional session delegation through IRCv3 capability `sasl` with mechanism name `NOSTR`.
 
 When this optional surface is implemented:
 
@@ -908,49 +887,70 @@ At minimum, an implementation claiming this profile MUST be able to derive curre
 - `9022` leave-request
 - the latest relevant relay-signed `39000`, `39001`, `39002`, and `39003` events when they are available
 
-For this profile:
+The channel-mode mapping in section 11.5 MUST use the current authoritative
+group metadata and role state, not nick-local heuristics.
+
+#### Snapshot Trust
 
 - relay-signed `39001`, `39002`, and `39003` events are authoritative snapshots of current relay state, but they MUST NOT be interpreted as creating a separate non-`NIP-29` authority model
 - a `39000`, `39001`, `39002`, or `39003` event is relay-signed only when its signing pubkey is one of the deployment's explicitly configured authoritative snapshot identities; a snapshot-kind event signed by any other pubkey is not an authoritative snapshot
 - an authoritative hosted-channel relay MUST reject a published `39001`, `39002`, or `39003` event whose signing pubkey is not one of its configured authoritative snapshot identities, and MUST reject all such published events when it has no configured authoritative snapshot identity
 - when deriving current authoritative state, an implementation MUST ignore a stored `39001`, `39002`, or `39003` event whose signing pubkey is not one of the deployment's configured authoritative snapshot identities
+- if accepted control-event history and relay-signed snapshots disagree, the implementation MUST prefer the authoritative relay state it actually enforces; a stale or partial snapshot MUST NOT silently widen authority
+- `39002` membership snapshots MAY be partial and therefore MUST NOT be treated as exhaustive unless the implementation explicitly knows they are exhaustive for that deployment
+
+#### Delegated Metadata and Bootstrap
+
 - a `39000` group-metadata event MAY additionally be published as a delegated authoritative write carrying the section 11.2.2 delegation tags, because the section 11.3 hosted-channel creation flow publishes initial authoritative group metadata through the delegated session key
 - an authoritative hosted-channel relay MUST reject a published `39000` event unless its signing pubkey is a configured authoritative snapshot identity, or the event passes the section 11.2.2 relay-side delegation-grant verification and its effective actor either currently holds role `irc.operator` for the bound group or the bound group has no current durable members
 - an authoritative hosted-channel relay MUST reject a delegated `39000` event for a tombstoned group; reactivation flows through the section 11.4 `9002` metadata path for a retained operator
-- a delegated `39000` event accepted only because the bound group has no current durable members (the creation bootstrap) MUST NOT apply lockout or destructive metadata to that group: it MUST NOT carry a `["status", "tombstoned"]` tag, the `closed` flag, or any `["ban", "<mask>"]` tag; those are operator actions on an established channel, and permitting them at bootstrap would let any delegated party permanently tombstone an unclaimed channel (which has no retained operator to reactivate it) or pre-seed closed/ban state that the operator who later claims the channel silently inherits
+- a delegated `39000` event accepted because the group has no durable members
+  (creation bootstrap) MUST NOT apply lockout or destructive metadata. It MUST
+  NOT carry `["status", "tombstoned"]`, `closed`, or `["ban", "<mask>"]` tags.
+  These require an established channel's operator; allowing them at bootstrap
+  could permanently lock an unclaimed channel or impose restrictions before
+  its first operator arrives.
 - when deriving current authoritative state, an implementation MUST ignore a stored `39000` event unless its signing pubkey is a configured authoritative snapshot identity or the event carries well-formed section 11.2.2 delegation tags whose effective actor differs from the event's signing pubkey
-- if accepted control-event history and relay-signed snapshots disagree, the implementation MUST prefer the authoritative relay state it actually enforces; a stale or partial snapshot MUST NOT silently widen authority
-- `39002` membership snapshots MAY be partial and therefore MUST NOT be treated as exhaustive unless the implementation explicitly knows they are exhaustive for that deployment
-- when deriving current authoritative state, the implementation MUST process relevant authoritative events in one deterministic total order rather than in relay delivery order or local input-array order
-- the primary ordering key MUST be ascending `created_at`
-- within each equal-`created_at` bucket, the implementation MUST preserve
-  per-session sequence constraints: if two events have the same non-empty first
-  `overnet_authority` value and valid positive integer first `overnet_sequence`
-  values, the event with the smaller sequence MUST precede the other
-- to order a bucket, repeatedly select from the remaining events that have no
-  remaining lower-sequence event under the same grant; events without a valid
-  grant/sequence pair have no such predecessor
-- among these eligible events, select the lowest semantic phase, then the
-  smallest lowercase Nostr event ID:
-  - phase 0: `9000`, `9002`, `9009`, and accepted delegated `39000` metadata writes
-  - phase 1: `9021`
-  - phase 2: `9001` and `9022`
-  - phase 3: relay-signed snapshots `39000`, `39001`, `39002`, and `39003`
-- remove the selected event from the bucket and repeat until empty. Duplicate
-  event IDs MUST be collapsed first. Equal sequence numbers impose no order on
-  each other; phase and event ID break their tie. These predecessor constraints
-  cannot form a cycle because they only increase sequence within one grant
-- phase is a preference among eligible events, not an additional precedence
-  constraint. Session causality may therefore require a phase-2 event before a
-  phase-0 event. Implementations MUST NOT implement these rules as a pairwise
-  comparator that switches between sequence and phase
-- authoritative derivation MUST NOT use grant ID, actor nick, or local input
-  position to break ties
+
+#### Deterministic Ordering
+
+The implementation MUST derive state using this total order, independently of
+relay delivery or local input order:
+
+1. Collapse duplicate event IDs and group the remaining events by `created_at`.
+   Process timestamp groups in ascending order.
+2. Within a group, an event has a predecessor when another remaining event has
+   the same non-empty first `overnet_authority` value and a smaller valid
+   positive integer first `overnet_sequence` value. Both sequence values must
+   be valid; events without a valid grant/sequence pair have no predecessor.
+3. Among events with no remaining predecessor, choose the lowest phase from
+   the table below, then the smallest lowercase Nostr event ID.
+4. Remove the chosen event from the group and process it. Repeat steps 2–4
+   until the group is empty, then continue with the next timestamp group.
+
+| Phase | Events |
+|---|---|
+| 0 | `9000`, `9002`, `9009`, and accepted delegated `39000` metadata writes |
+| 1 | `9021` |
+| 2 | `9001` and `9022` |
+| 3 | Relay-signed snapshots `39000`, `39001`, `39002`, and `39003` |
+
+Equal sequence numbers impose no order; phase and event ID break their tie.
+Predecessor constraints cannot cycle because sequence only increases within a
+grant. Phase is a preference among eligible events, so session ordering can
+require a phase-2 event before a phase-0 event. Implementations MUST NOT use a
+pairwise comparator that switches between sequence and phase, or use grant ID,
+actor nick, or local input position to break ties.
+
+#### Recovery
+
 - authoritative recovery across relay reconnect, replay, duplicate delivery, and process restart MUST be idempotent
 - if an implementation has already observed accepted authoritative events for a known hosted channel, a stale empty relay refresh or stale subset of relay history MUST NOT erase that previously observed authoritative state
 - a restarted implementation MAY rebuild authoritative channel state from replayed relay history or persisted relay snapshots, but the resulting derived state MUST be equivalent to the state that would have been derived from the same accepted authoritative events before restart
 - replayed or duplicate authoritative events MUST NOT cause duplicate user-visible IRC effects for already applied state, including duplicate retained `JOIN` bootstrap, duplicate topic replay, or duplicate ban-list entries
-- the channel-mode mapping defined in section 11.5 MUST be derived from the current authoritative group metadata and role state, not from nick-local heuristics
+
+#### Deletion and Reactivation
+
 - hosted authoritative channels remain persistent authoritative objects even when they currently have no present members
 - a hosted authoritative channel becoming empty MUST NOT implicitly delete that channel, unbind it, or silently reset its authoritative metadata
 - this profile defines explicit hosted-channel deletion as a tombstone carried in authoritative group metadata rather than as an effect inferred from emptiness
@@ -963,6 +963,8 @@ For this profile:
 - reactivation MUST restore the previously retained authoritative metadata, role assignments, and durable membership state carried by the authoritative event history rather than requiring a new reseeding flow
 - reactivation MUST clear any transient pre-tombstone present-member state and pending invites; clients MUST `JOIN` again after reactivation
 - this profile does not define implicit reactivation, automatic expiration, or emptiness-driven deletion for hosted authoritative channels
+
+#### Naming Requirements
 
 For the optional binding in section 11.3.1, all authoritative writes additionally
 require the current hosting assignment and unexpired proof required by the
@@ -1188,7 +1190,7 @@ This profile does not yet require one exact IRC numeric for initial join-request
 
 ### 11.7 Authoritative IRC Presentation Extensions
 
-An implementation claiming support for the profile in section 11.1 MUST extend the minimal IRC presentation slice in section 13 as follows:
+An authoritative implementation MUST extend the minimal IRC presentation slice in section 13 as follows:
 
 - `353` name-list output for an authoritative channel SHOULD prefix nicks with `@` or `+` according to the current authoritative role mapping defined in section 11.5
 - `MODE <channel>` query replies for an authoritative channel SHOULD reflect the currently active derived channel flags from section 11.5 in a stable deterministic order
@@ -1215,9 +1217,10 @@ If history is partial or live observation begins after the adapter connects, the
 
 ## 13. Minimal Server-Side IRC Presentation
 
-This section defines an optional minimal server-side IRC presentation slice for implementations that expose Overnet-backed channel data to IRC clients.
-
-This section is intentionally narrow. It defines only the minimum behavior needed for a channel-oriented IRC presentation surface backed by Overnet data.
+This section defines optional server behavior for presenting Overnet-backed
+channels to IRC clients. Here, *server* means an implementation claiming this
+section; requirements for additional optional features apply only when those
+features are supported.
 
 This section does not define:
 
@@ -1229,7 +1232,7 @@ This section does not define:
 
 ### 13.1 Registration Baseline
 
-An implementation claiming support for this section MUST accept client registration through:
+The server MUST accept client registration through:
 
 - `NICK <nick>`
 - `USER <username> 0 * :<realname>`
@@ -1238,7 +1241,7 @@ The implementation MUST accept those commands in either order.
 
 #### 13.1.1 Capability Negotiation Compatibility Baseline
 
-Before registration completes, an implementation claiming support for this section MUST accept:
+Before registration completes, the server MUST accept:
 
 - `CAP LS`
 - `CAP LS <version>`
@@ -1263,7 +1266,7 @@ An implementation MAY advertise additional optional capabilities beyond the empt
 
 #### 13.1.1.1 Optional `overnet-e2ee` Capability
 
-An implementation claiming support for the endpoint-blind E2E IRC client profile defined by this specification MUST advertise IRC capability token:
+An implementation of the optional endpoint-blind E2E IRC client profile MUST advertise IRC capability token:
 
 - `overnet-e2ee`
 
@@ -1288,7 +1291,7 @@ If a `CAP REQ` request mixes `overnet-e2ee` with any unsupported capability toke
 
 #### 13.1.1.2 Optional `OVERNETAUTH` Explicit Binding and Delegation
 
-An implementation claiming support for the authoritative profile in section 11.1 MAY additionally support the explicit registered-client command surface defined in section 11.2.1 and section 11.2.2:
+An authoritative implementation MAY additionally support the explicit registered-client command surface defined in section 11.2.1 and section 11.2.2:
 
 - `OVERNETAUTH CHALLENGE`
 - `OVERNETAUTH AUTH <base64_json_event>`
@@ -1309,7 +1312,7 @@ The local agent defined by the [Overnet Authentication Specification](../auth.md
 
 #### 13.1.1.3 Optional `sasl` Capability for Authoritative `NOSTR`
 
-An implementation claiming support for the authoritative profile in section 11.1 MAY additionally advertise IRC capability token:
+An authoritative implementation MAY additionally advertise IRC capability token:
 
 - `sasl`
 
@@ -1327,7 +1330,7 @@ This section does not require support for `PLAIN`, `EXTERNAL`, `ECDSA-NIST256P-C
 
 #### 13.1.1.4 Optional `OVERNETKEY` Registration and Lookup
 
-An implementation claiming support for the endpoint-blind E2E IRC client profile defined by this specification MUST accept the following registered-client commands after `overnet-e2ee` capability negotiation succeeds:
+An implementation of the optional endpoint-blind E2E IRC client profile MUST accept the following registered-client commands after `overnet-e2ee` capability negotiation succeeds:
 
 - `OVERNETKEY SET <pubkey>`
 - `OVERNETKEY GET <nick>`
@@ -1344,7 +1347,7 @@ This section does not require persistent long-term key directories, trust-on-fir
 
 #### 13.1.2 Baseline Command Validation and Error Numerics
 
-An implementation claiming support for this section MUST emit at least the following IRC error numerics in the listed situations:
+The server MUST emit at least the following IRC error numerics in the listed situations:
 
 | Numeric | Name | Required situation |
 |---|---|---|
@@ -1365,12 +1368,12 @@ For this baseline:
 - `442` uses the form `:<server_name> 442 <target> <channel> :You're not on that channel`
 - `461` uses the form `:<server_name> 461 <target> <command> :Not enough parameters`
 
-An implementation claiming support for the authoritative moderated-channel profile in section 11.1 MUST additionally support:
+An authoritative implementation MUST additionally support:
 
 - `404 ERR_CANNOTSENDTOCHAN` for the `+m` enforcement case defined in section 11.6
 - `482 ERR_CHANOPRIVSNEEDED` for the privilege-denial cases defined in section 11.6
 
-An implementation claiming support for optional SASL `NOSTR` in section 13.1.1.3 SHOULD additionally support:
+An implementation of optional SASL `NOSTR` (section 13.1.1.3) SHOULD additionally support:
 
 - `903 RPL_SASLSUCCESS`
 - `904 ERR_SASLFAIL`
@@ -1394,7 +1397,7 @@ For this baseline:
 
 For this section, a nick value is unique per current server instance.
 
-An implementation claiming support for this section MUST NOT accept a `NICK` value that is already assigned to another currently connected client connection.
+The server MUST NOT accept a `NICK` value that is already assigned to another currently connected client connection.
 
 If an unregistered client sends `NICK <nick>` and `<nick>` is already in use, the implementation MUST reject it with:
 
@@ -1520,7 +1523,7 @@ grant channel membership, moderation rights, or session delegation.
 
 #### 13.1.4 Registration Reply Prelude Compatibility
 
-After registration completes, an implementation claiming support for this section MUST emit at least the following numeric reply prelude in this order:
+After registration completes, the server MUST emit at least the following numeric reply prelude in this order:
 
 - `:<server_name> 001 <nick> :Welcome to Overnet IRC`
 - `:<server_name> 005 <nick> CASEMAPPING=rfc1459 CHANTYPES=#& NETWORK=<network> :are supported by this server`
@@ -1536,7 +1539,7 @@ For this baseline:
 
 #### 13.1.5 Minimal Channel MODE Query Compatibility
 
-After registration completes, an implementation claiming support for this section MUST accept the following read-only `MODE` queries:
+After registration completes, the server MUST accept the following read-only `MODE` queries:
 
 - `MODE <nick>`
 - `MODE <channel>`
@@ -1561,7 +1564,7 @@ The authoritative moderated-channel profile in section 11.1 extends this baselin
 
 #### 13.1.6 Minimal USERHOST, WHO, and WHOIS Query Compatibility
 
-After registration completes, an implementation claiming support for this section MUST accept:
+After registration completes, the server MUST accept:
 
 - `USERHOST <nick> [<nick> ...]`
 - `WHO <channel>`
@@ -1609,7 +1612,7 @@ This baseline does not require support for:
 
 #### 13.1.6.1 Optional Account-Aware Identity Compatibility
 
-An implementation claiming support for the authoritative profile in section 11.1 MAY expose the authenticated authoritative pubkey binding as IRC-facing account identity.
+An authoritative implementation MAY expose the authenticated authoritative pubkey binding as IRC-facing account identity.
 
 When this optional account-aware identity surface is implemented:
 
@@ -1643,7 +1646,7 @@ For `WHOIS`:
 
 #### 13.1.7 Minimal LUSERS Compatibility
 
-After registration completes, an implementation claiming support for this section MUST accept:
+After registration completes, the server MUST accept:
 
 - `LUSERS`
 
@@ -1664,7 +1667,7 @@ For this baseline:
 
 #### 13.1.8 Minimal TOPIC Query Compatibility
 
-After registration completes, an implementation claiming support for this section MUST accept:
+After registration completes, the server MUST accept:
 
 - `TOPIC <channel>`
 
@@ -1684,7 +1687,7 @@ This baseline does not require support for:
 
 #### 13.1.9 Minimal LIST Compatibility
 
-After registration completes, an implementation claiming support for this section MUST accept:
+After registration completes, the server MUST accept:
 
 - `LIST`
 - `LIST <target>`
@@ -1711,7 +1714,7 @@ This baseline does not require support for:
 
 ### 13.2 Channel Association and Join Bootstrap Baseline
 
-After registration, an implementation claiming support for this section MUST accept:
+After registration, the server MUST accept:
 
 - `JOIN <channel>`
 - `NAMES <channel>`
@@ -1730,7 +1733,7 @@ instead use the registered target object identifier under section 7.2.
 
 If a registered client joins a channel name that the implementation chooses to expose, the implementation MUST treat that client connection as subscribed to the corresponding `chat.channel` object for the purpose of server-side presentation.
 
-After a successful channel join, an implementation claiming support for this section MUST emit at least the following bootstrap lines to the joining client:
+After a successful channel join, the server MUST emit at least the following bootstrap lines to the joining client:
 
 - `:<nick> JOIN <channel>`
 - one or more `:<server_name> 353 <nick> = <channel> :<space-separated nicks>` lines
@@ -1772,7 +1775,7 @@ serialization checks before emission:
 These checks take precedence over the field-substitution rules below. Valid
 UTF-8 text, including non-ASCII text in trailing parameters, is preserved.
 
-For a registered client, an implementation claiming support for this section MUST render the following Overnet data to IRC lines when the corresponding audience conditions in this section are satisfied:
+For a registered client, the server MUST render the following Overnet data to IRC lines when the corresponding audience conditions in this section are satisfied:
 
 | Overnet semantic item | IRC line form |
 |---|---|
@@ -1810,7 +1813,7 @@ The authoritative moderated-channel profile in section 11.1 adds the `MODE`, `KI
 
 #### 13.3.1 Optional Endpoint-Blind E2E DM Presentation
 
-An implementation claiming support for the endpoint-blind E2E IRC client profile defined by this specification MAY render a relay-carried private direct message without decrypting it.
+An implementation of the optional endpoint-blind E2E IRC client profile MAY render a relay-carried private direct message without decrypting it.
 
 For this profile:
 
@@ -1863,7 +1866,7 @@ If the implementation carries that direct-message item across relays as a privat
 
 #### 13.5.1 Optional Endpoint-Blind E2E Inbound DM Profile
 
-An implementation claiming support for the endpoint-blind E2E IRC client profile defined by this specification MUST additionally recognize the following IRC direct-message body form:
+An implementation of the optional endpoint-blind E2E IRC client profile MUST additionally recognize the following IRC direct-message body form:
 
 - `+overnet-e2ee-v1 <base64_json_transport>`
 
@@ -1903,7 +1906,7 @@ An implementation claiming conformance with this IRC adapter specification MUST,
 - preserve the distinction between adapter identity and IRC sender identity
 - resolve IRC origin authority as defined in section 5.1 before presenting any IRC-adapted event as carrying authoritative external attribution, per core specification §7.9.3
 
-An implementation MAY additionally claim support for the optional derived channel presence state defined in section 8.12.
+An implementation MAY additionally claim support for the optional derived channel presence state defined in section 8.10.
 
 An implementation MAY additionally claim support for the optional minimal server-side IRC presentation slice defined in section 13.
 
@@ -1942,7 +1945,7 @@ ownership under section 13.1.3.1. It MUST, at minimum:
 
 An implementation MAY additionally claim support for relay-carried private direct messaging through the [Overnet Private Messaging Specification](../private-messaging.md).
 
-An implementation claiming that support MUST apply the binding rules defined in section 8.4.1.
+An implementation claiming that support MUST apply the binding rules defined in section 8.2.
 
 An implementation MAY additionally claim support for the optional endpoint-blind E2E IRC client profile defined in sections 13.1.1.1, 13.1.1.4, 13.3.1, and 13.5.1.
 

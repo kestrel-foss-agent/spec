@@ -2,16 +2,9 @@
 
 ## Status of This Document
 
-This document defines the Overnet core protocol and platform architecture.
-
-It is the foundational specification in a broader Overnet specification family. Additional Overnet specifications are expected to define adapter behavior, application profiles, Overnet program runtime behavior, storage profiles, operational guidance, registries, and other extensions built on top of this core.
-
-This document uses the key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY, and OPTIONAL as described in BCP 14.
-
-This document distinguishes between:
-
-- normative sections, which define required behavior
-- informative sections, which provide guidance, rationale, or examples
+This working draft defines the Overnet core protocol and platform architecture.
+Conformance language and the distinction between normative requirements and
+informative guidance are defined in §2.
 
 ## Companion Specifications
 
@@ -30,137 +23,40 @@ Companion specifications MAY define additional normative requirements for adapte
 
 ## 1. Introduction
 
-### 1.1 What This Document Defines
+### 1.1 Overview
 
-This document defines the Overnet core specification.
+Overnet is a protocol and application platform built on Nostr for applications
+such as chat, email, code hosting, marketplaces, and websites. It provides a
+shared model for identity, signed operations, objects, events, querying,
+subscriptions, capability discovery, and policy enforcement.
 
-Overnet is a higher-level protocol and application platform for building networked systems such as chat, email, code hosting, marketplaces, and websites.
+Applications can use this model across independent implementations and
+self-hosted deployments. Adapters connect existing systems through explicit,
+auditable mappings that disclose translation limitations. Companion
+specifications define application behavior and end-to-end encryption.
 
-Overnet is built on top of Nostr. It uses Nostr as an underlying decentralized event distribution substrate while defining a higher-level application model above it. In that sense, Overnet is not a replacement for Nostr, but a system built on Nostr that adds stronger application-level structure for identity, signed operations, object and event exchange, capability discovery, interoperability, and platform semantics.
+The design goals are software freedom, decentralization, permissionless
+participation, user control, and operator choice. A small shared core lets
+applications interoperate without depending on one provider or repeatedly
+rebuilding identity, trust, and integration mechanisms.
 
-This document is intentionally limited to the Overnet core. It defines the stable shared semantics that other Overnet specifications will build upon. Those future specifications are expected to cover areas such as protocol adapters, application profiles, Overnet program runtime behavior, storage profiles, operational guidance, and other specialized or domain-specific behavior.
+### 1.2 Scope
 
-It is intended to provide a common application-facing model above lower-level transports, storage systems, and existing protocols. Rather than forcing every application to directly integrate with every underlying protocol or service, Overnet defines a stable core model for identity, signed operations, object and event exchange, capability discovery, and interoperability.
+This specification defines the shared data and trust models, client and relay
+requirements, capability and extension rules, and conformance requirements.
+Companion specifications define application profiles, adapter mappings, program
+execution, storage and replication, registries, and operational guidance.
 
-Overnet is not a single website, a single hosted platform, or a single relay implementation. It is a protocol and platform architecture that can be implemented by different operators, applications, and infrastructure providers. A deployment may be small and self-hosted, large and multi-tenant, or specialized for a particular class of applications.
+The core does not prescribe a single operator, implementation, storage backend,
+or deployment model, or require every optional profile and adapter. It does not
+specify user interfaces except where needed for security or interoperability.
+Its Nostr event and transport foundation is defined in §4.1 and §4.4.
 
-Overnet is also not limited to purely native applications. A central goal of the platform is to make adapters first-class components rather than afterthoughts. Existing systems such as IRC, email, code hosting platforms, and Nostr-based systems should be able to participate through explicit, auditable translation layers instead of ad hoc one-off integrations.
-
-### 1.2 Why Overnet Exists
-
-Many important networked applications are currently fragmented across isolated protocols, hosted platforms, and incompatible trust models. Chat lives in one set of systems, email in another, code hosting in another, and websites in yet another. Even when those systems are open in some sense, they usually expose different identity models, different security assumptions, different extension points, and different deployment expectations.
-
-This fragmentation creates several recurring problems:
-
-- application developers must repeatedly solve the same integration and interoperability problems
-- users become dependent on specific hosted platforms or protocol silos
-- operators often have poor control over the full stack they are running
-- bridges between systems are usually fragile, lossy, and poorly specified
-- security and provenance are often weakened once data crosses protocol boundaries
-- building a new application category often means reinventing identity, messaging, storage, and policy layers from scratch
-
-Overnet is being created to address these problems by defining a reusable core that can support many classes of applications while still allowing independent operators, independent implementations, and integration with existing systems.
-
-The goal is not to replace every existing protocol overnight, nor to pretend all systems are identical. The goal is to define a coherent higher-level model that can sit above existing protocols and services where useful, support native Overnet applications where appropriate, and make translation between systems explicit, inspectable, and predictable.
-
-### 1.3 The Basic Idea
-
-The basic idea behind Overnet is that many application domains share a common set of needs:
-
-- identities that can authenticate and authorize actions
-- signed and auditable operations
-- exchange of objects, events, and references
-- subscriptions, querying, and state synchronization
-- capability negotiation between clients and servers
-- policy enforcement by operators
-- extensibility without breaking interoperability
-
-Instead of rebuilding these concerns separately for every application domain, Overnet defines them once at the platform layer.
-
-Applications built on Overnet should be able to rely on a stable core model even when the underlying deployment differs. One deployment might store data locally, another might replicate across relays, and another might expose adapter-backed views of external services. The application should not need to be tightly coupled to each of those implementation details.
-
-This allows Overnet to function both as a native application substrate and as an interoperability layer.
-
-### 1.4 Relationship to Existing Protocols and Services
-
-Overnet is designed to coexist with existing protocols and services rather than assuming a blank-slate network.
-
-Some systems are already distributed by nature. Others are widely deployed and difficult to replace. Others still provide user communities, archives, or workflows that remain valuable. For these reasons, Overnet treats adapters as part of the architecture.
-
-As a general design rule, Overnet companion specifications SHOULD reuse existing Nostr NIPs where they are semantically adequate for the required behavior. Overnet-specific semantics SHOULD be defined only when existing NIPs are insufficient, misleading, or incompatible with required Overnet invariants. When a companion specification chooses not to reuse a relevant existing NIP, it SHOULD explain that choice explicitly.
-
-An adapter may expose external systems through Overnet semantics by mapping identities, objects, events, permissions, and errors into the Overnet model. Some adapters are protocol bridges that provide ongoing interoperability between systems. That mapping must be explicit. Where translation is lossy, synthetic, delayed, partial, or security-sensitive, the implementation must expose that fact rather than hiding it.
-
-This design is important for two reasons. First, it reduces the amount of migration required to make Overnet useful. Second, it allows applications and operators to reason about provenance and trust when information originates outside a native Overnet environment.
-
-### 1.5 What Overnet Is Not
-
-Overnet is not:
-
-- a requirement to use one transport, one database, one deployment model, or one operator
-- a mandate that every relay implement every feature or every adapter
-- a claim that all adapted systems can be represented without loss
-- a UI specification or product design guide, except where user-facing behavior is necessary for security or interoperability
-- a replacement for careful protocol-specific design in adapter profiles
-
-The core specification intentionally stays smaller than the total set of possible applications built on it.
-
-### 1.6 Freedom, Decentralization, and Design Objectives
-
-Overnet is intended to support a computing model that values software freedom, decentralization, self-hostability, operator choice, and user control.
-
-The system is designed around the idea that important network services should not depend on a single provider, a single mandatory implementation, or a single point of policy control. Users and operators should be able to run their own infrastructure, inspect implementations, choose which capabilities to support, and participate in a wider network without asking permission from a central authority.
-
-Building on Nostr aligns with these goals. Nostr already provides a decentralized event-oriented foundation that avoids many of the control points found in centralized platforms. Overnet builds on that foundation to make it possible to support richer classes of applications while preserving decentralization as a core architectural property rather than treating it as an optional deployment detail.
-
-Overnet is intended to provide the following properties:
-
-- a minimal stable core for application interoperability
-- strong identity, provenance, and auditability
-- first-class support for end-to-end encrypted application data through companion specifications
-- self-hostability and operator choice
-- first-class support for adapters, including protocol bridges where needed
-- application-facing consistency despite backend diversity
-- forward-compatible extension and profile mechanisms
-- clear conformance targets for clients, relays, and adapters
-- support for decentralized deployment and governance models
-
-These objectives shape the rest of the specification. When optional features, profiles, or adapter-specific requirements are defined, they should extend the core without weakening its security model, reducing operator freedom, or making interoperability ambiguous.
-
-### 1.7 Scope
-
-This specification defines the Overnet core.
-
-In particular, it defines:
-
-- the Overnet core model
-- the Overnet trust and security model
-- core client and relay behavior
-- the application-facing semantics that Overnet components expose
-- the core capability, profile, and extension mechanisms
-- the base conformance requirements on which other Overnet specifications can build
-
-This specification is written to be extensible. It is intended to support future companion specifications, including but not limited to:
-
-- adapter specifications
-- application profile specifications
-- program runtime or program-protocol specifications
-- storage and replication profile specifications
-- operational and deployment guidance
-- registries and extension specifications
-
-This specification does not require any single transport, storage backend, deployment model, or external adapter.
-
-### 1.8 Non-Goals
-
-This specification does not:
-
-- attempt to fully define every Overnet application domain in a single document
-- require a single global operator
-- require a single canonical relay implementation
-- require every deployment to implement every adapter or feature profile
-- define UI or product design requirements except where necessary for security or interoperability
-- define every adapter, application profile, storage profile, or deployment model that may exist within the broader Overnet ecosystem
+Companion specifications SHOULD reuse existing Nostr NIPs where their semantics
+fit the required behavior. Overnet-specific semantics SHOULD be defined only
+when existing NIPs are insufficient, misleading, or incompatible with required
+Overnet invariants. A companion that does not reuse a relevant NIP SHOULD
+explain why.
 
 ## 2. Conformance Language and Document Conventions
 
@@ -393,7 +289,7 @@ An adapter-compliant implementation is an implementation that satisfies the mand
 
 A supported capability is a capability that an implementation advertises and implements according to this specification or according to the relevant registered extension or profile.
 
-An implementation must not advertise a capability unless it actually implements the required behavior for that capability.
+Its advertisement is subject to §11.2.
 
 #### 3.3.5 Supported Profile
 
@@ -449,7 +345,9 @@ The client trust boundary is where identities are controlled and authenticated a
 
 The relay trust boundary is where validation, policy enforcement, storage policy, capability exposure, and query or subscription behavior are applied.
 
-The adapter trust boundary is where external identities, permissions, objects, and events are mapped into Overnet semantics. Adapters MUST disclose provenance and any known translation limitations.
+The adapter trust boundary is where external identities, permissions, objects,
+and events are mapped into Overnet semantics. Its fidelity and provenance
+requirements are defined in §4.6 and §6.3.3.
 
 When an applicable companion specification defines end-to-end encrypted content, plaintext trust is limited to the authorized endpoints that hold the required decryption keys. Relays, generic transport services, and ordinary storage nodes MUST be treated as opaque ciphertext carriers unless the applicable companion specification explicitly defines a trusted-decryption role.
 
@@ -524,11 +422,13 @@ Events are primary. Objects are stable semantic resources whose state is derived
 
 ### 5.5 Explicit Provenance
 
-All Overnet data MUST carry provenance. Adapted data MUST carry provenance sufficient to distinguish it from native Overnet data and to disclose relevant mapping or translation limitations.
+Provenance distinguishes native from adapted data and records translation
+limitations. The required fields are defined in §6.3.3.
 
 ### 5.6 Honest Capability Exposure
 
-Capability discovery MUST be accurate and meaningful for the current client or policy context. An implementation MAY scope capability disclosure, but it MUST NOT falsely advertise support.
+Capability advertisements describe support available in the current context,
+under the discovery requirements in §11.2.
 
 ### 5.7 Extensibility Through Profiles and Capabilities
 
@@ -662,7 +562,10 @@ Core-defined fields occupy the top level of the content JSON object. Profiles MU
 
 #### 6.3.3 Provenance
 
-The `provenance` object describes the origin of the data carried by the event.
+All Overnet data MUST carry provenance. Adapted provenance MUST distinguish
+external data from native data, identify its origin and relevant mapping
+context, and disclose known translation limitations. The `provenance` object
+below carries this information in core events.
 
 **For native Overnet data:**
 
@@ -1127,7 +1030,7 @@ The core security and privacy requirements are defined later in this document.
 
 ### 7.9 Adapter Provenance Verification
 
-Provenance in an adapted event is self-asserted. Any identity may sign an event that claims any external protocol, origin, and external identity. A relay that accepts an event validates its Nostr signature, structure, and local policy, but relay acceptance does not establish that the signing identity is authoritative for the external origin the event claims (§7.7). Overnet does not close this gap by restricting who may publish, because permissionless publication is a core design objective (§1.6, §5.1, §5.8). Instead, the core defines a consumer-side verification boundary at which forged external attribution becomes detectable and non-authoritative, without preventing the event from being carried.
+Provenance in an adapted event is self-asserted. Any identity may sign an event that claims any external protocol, origin, and external identity. A relay that accepts an event validates its Nostr signature, structure, and local policy, but relay acceptance does not establish that the signing identity is authoritative for the external origin the event claims (§7.7). Overnet does not close this gap by restricting who may publish, because permissionless publication is a core design objective (§1.1, §5.1, §5.8). Instead, the core defines a consumer-side verification boundary at which forged external attribution becomes detectable and non-authoritative, without preventing the event from being carried.
 
 #### 7.9.1 Trust Anchors
 
@@ -1176,9 +1079,7 @@ These obligations constrain how a consumer *presents and trusts* adapted data. T
 
 ### 8.1 Discovery
 
-A core-compliant implementation MUST provide capability discovery for the current client or policy context.
-
-Capability discovery MAY be scoped by authentication, authorization, deployment policy, or local configuration, but it MUST be accurate for the context in which it is returned.
+Capability discovery follows §11.2.
 
 Capability discovery alone does not establish ownership of a name or authority
 to host a named object. Implementations selecting the optional
@@ -1194,9 +1095,8 @@ Where a session or challenge step is used, the implementation MUST bind it to th
 
 ### 8.3 Publish Operations
 
-The core defines publication of Overnet core events as a standard operation.
-
-A relay MUST validate the published event against Nostr verification rules, core Overnet requirements, local policy, and any applicable profile requirements before accepting it.
+Clients publish Overnet core events to relays. Relay acceptance is governed
+by the validation requirements in §9.3.
 
 ### 8.4 Query Operations
 
@@ -1261,15 +1161,14 @@ The [Overnet Relay Specification](relay.md) defines the first concrete companion
 
 ### 9.2 Capability Advertisement
 
-A relay MUST advertise its supported core capabilities accurately for the current client or policy context.
-
-A relay MAY withhold capability details that are not available to the current client, but it MUST NOT claim support for behavior that is unavailable in that context.
+Relay capability advertisements follow §11.2, including when details are
+withheld from the current client.
 
 ### 9.3 Validation and Verification
 
-A relay MUST verify underlying Nostr event validity and MUST validate Overnet core requirements before accepting a core event.
-
-A relay MUST reject events that fail core validation, profile validation where applicable, or local policy enforcement.
+Before accepting a core event, a relay MUST verify its Nostr validity and
+validate it against Overnet core rules, applicable profile rules, and local
+policy. It MUST reject the event if any of these checks fail.
 
 ### 9.4 Policy Enforcement
 
@@ -1359,13 +1258,17 @@ This section defines the mechanisms by which the Overnet core can be extended wi
 
 A capability is a named unit of optional or additional supported behavior.
 
-The core defines the baseline capability model and requires accurate contextual advertisement of supported capabilities.
+Its advertisement follows §11.2; support does not itself grant permission
+to perform an action.
 
 ### 11.2 Capability Discovery
 
-A core-compliant implementation MUST support capability discovery for the current context.
-
-Capability discovery MUST be truthful for the current context and MAY be scoped by policy, authentication, authorization, or deployment configuration.
+A core-compliant implementation MUST provide capability discovery that is
+accurate and meaningful for the current client or policy context. It MAY scope
+disclosure by authentication, authorization, deployment policy, or local
+configuration, including withholding unavailable capability details. It MUST
+NOT advertise support for behavior it does not implement or that is unavailable
+in that context.
 
 ### 11.3 Base Profiles
 
@@ -1455,17 +1358,15 @@ An implementation MUST distinguish authentication from authorization and MUST NO
 
 ### 13.3 Provenance and Integrity Requirements
 
-All Overnet data MUST carry provenance as defined in §6.3.3.
-
-Adapted data MUST disclose its origin, relevant mapping context, and any known translation limitations as defined in §6.3.3 and §6.3.4.
-
-A consumer MUST NOT present adapted data as carrying authoritative external identity, authorship, or authority except as permitted by the provenance verification model in §7.9. Adapted external attribution that has not been verified as `authoritative` MUST NOT be represented as authoritative.
+Provenance disclosure follows §6.3.3 and §6.3.4. Consumers rendering or acting
+on adapted data are subject to §7.9.3: external attribution is authoritative
+only when provenance verification establishes it.
 
 ### 13.4 Privacy Considerations
 
 Implementations SHOULD minimize unnecessary exposure of identity, mapping, capability, and policy information.
 
-Capability discovery MAY be scoped, but when disclosed it MUST remain accurate for the current context.
+Capability disclosure follows §11.2.
 
 When an implementation claims support for an end-to-end encrypted companion specification, only authorized endpoints MAY access the protected plaintext for that specification.
 
@@ -1534,11 +1435,3 @@ The following topics remain intentionally open or are expected to be completed b
 - storage and replication profiles
 - registry governance and publication details
 - registration of Overnet kind numbers (7800, 37800, 7801) with the Nostr kind registry
-
-## Appendix A. Rationale
-
-## Appendix B. Security Considerations
-
-## Appendix C. Privacy Considerations
-
-## Appendix D. Change Log

@@ -42,7 +42,7 @@ common object, and have the necessary permissions and available evidence.
 | 2 | [Live expiry and trusted replay](02-grant-expiry.json) | [Auth §9.7](../../docs/auth.md#97-delegated-action-verification), Core §6.13 |
 | 3 | [Native caller and administration](03-native-caller.json) | [Auth §10.1.1](../../docs/auth.md#1011-caller-identity-and-administration) |
 | 4 | [Causal ordering with eligible-event selection](04-authoritative-order.json) | [IRC §11.4](../../docs/adapters/irc.md#114-authoritative-source-and-derived-state) |
-| 5 | [Independent topic and presence storage](05-presence-storage.json) | [IRC §8.12](../../docs/adapters/irc.md#812-derived-channel-presence-state) |
+| 5 | [Independent topic and presence storage](05-presence-storage.json) | [IRC §8.10](../../docs/adapters/irc.md#810-derived-channel-presence-state) |
 | 6 | [IRC serialization](06-irc-serialization.json) | [IRC §13.3](../../docs/adapters/irc.md#133-outbound-presentation-baseline) |
 | 7 | [Author-scoped state and exact removals](07-object-read.json) | [Relay §11](../../docs/relay.md#11-derived-object-reads) |
 | 8 | [Distinct authority identifiers](08-authority-identifiers.json) | [Core §6.15](../../docs/core.md#615-adapter-authority-records) |
