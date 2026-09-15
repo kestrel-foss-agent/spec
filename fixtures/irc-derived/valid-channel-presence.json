@@ -1,5 +1,5 @@
 {
-  "description": "A valid derived IRC channel presence state built from observed JOIN, PART, and NICK events.",
+  "description": "A valid derived IRC channel presence snapshot built from observed JOIN, PART, and NICK events.",
   "input": {
     "network": "irc.libera.chat",
     "target": "#overnet",
@@ -42,7 +42,7 @@
   "expected": {
     "overnet_valid": true,
     "event": {
-      "kind": 37800,
+      "kind": 7800,
       "created_at": 1744300900,
       "tags": [
         ["overnet_v", "0.1.0"],

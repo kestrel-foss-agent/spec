@@ -1,0 +1,36 @@
+{
+  "description": "The published IRC network contract accepts the letter s and rejects whitespace.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "letter-s",
+        "value": "irc:server.example"
+      },
+      {
+        "id": "space",
+        "value": "irc:bad name"
+      },
+      {
+        "id": "tab",
+        "value": "irc:bad\tname"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "letter-s",
+        "matches": true
+      },
+      {
+        "id": "space",
+        "matches": false
+      },
+      {
+        "id": "tab",
+        "matches": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "description": "Profile validation rejects malformed reference.",
+  "input": {
+    "contract_fixture": "fixtures/profile-contracts/valid-chat-reply-contract.json",
+    "event": {
+      "id": "1414141414141414141414141414141414141414141414141414141414141414",
+      "pubkey": "b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5",
+      "created_at": 1744300803,
+      "kind": 7800,
+      "tags": [
+        [
+          "overnet_v",
+          "0.1.0"
+        ],
+        [
+          "overnet_et",
+          "chat.message.reply"
+        ],
+        [
+          "overnet_ot",
+          "chat.channel"
+        ],
+        [
+          "overnet_oid",
+          "channel:general"
+        ],
+        [
+          "v",
+          "0.1.0"
+        ],
+        [
+          "t",
+          "chat.message.reply"
+        ],
+        [
+          "o",
+          "chat.channel"
+        ],
+        [
+          "d",
+          "channel:general"
+        ],
+        [
+          "e",
+          "bad"
+        ]
+      ],
+      "content": "{\"provenance\":{\"type\":\"native\"},\"body\":{\"text\":\"I agree\"}}",
+      "sig": "adadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadad"
+    }
+  },
+  "expected": {
+    "overnet_valid": true,
+    "profile_contract_valid": true,
+    "profile_event_valid": false,
+    "reason": "profile_event.invalid_reference"
+  }
+}

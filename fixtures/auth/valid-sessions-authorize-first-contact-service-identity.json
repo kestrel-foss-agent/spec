@@ -1,6 +1,11 @@
 {
   "description": "A first-contact request with a stable presented service identity succeeds under an operator-configured unattended auto-approval agent and reports first_contact pin state.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "allow_unattended_autoapprove": true,
       "identities": [

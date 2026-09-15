@@ -1,6 +1,11 @@
 {
   "description": "A renewal request is rejected when the stored session no longer has a matching reusable policy, even if interactive approval would otherwise be available.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

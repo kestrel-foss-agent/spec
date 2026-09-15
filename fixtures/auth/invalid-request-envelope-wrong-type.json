@@ -1,6 +1,11 @@
 {
   "description": "A message whose type is not request is rejected with protocol.invalid_message.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [],
       "policies": [],

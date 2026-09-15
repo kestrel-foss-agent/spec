@@ -1,0 +1,126 @@
+{
+  "description": "Same-second replay preserves sequence constraints and uses phase only among eligible events.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "three-event-former-cycle",
+        "events": [
+          {
+            "id": "A",
+            "kind": 9001,
+            "created_at": 100,
+            "grant": "G",
+            "sequence": 1
+          },
+          {
+            "id": "B",
+            "kind": 9000,
+            "created_at": 100,
+            "grant": "G",
+            "sequence": 2
+          },
+          {
+            "id": "C",
+            "kind": 9021,
+            "created_at": 100,
+            "grant": "H",
+            "sequence": 1
+          }
+        ],
+        "input_permutations": "all"
+      },
+      {
+        "id": "independent-phase-order",
+        "events": [
+          {
+            "id": "A",
+            "kind": 9001,
+            "created_at": 100
+          },
+          {
+            "id": "B",
+            "kind": 9000,
+            "created_at": 100
+          },
+          {
+            "id": "C",
+            "kind": 9021,
+            "created_at": 100
+          }
+        ],
+        "input_permutations": "all"
+      },
+      {
+        "id": "equal-sequence-id-tie",
+        "events": [
+          {
+            "id": "B",
+            "kind": 9000,
+            "created_at": 100,
+            "grant": "G",
+            "sequence": 1
+          },
+          {
+            "id": "A",
+            "kind": 9000,
+            "created_at": 100,
+            "grant": "G",
+            "sequence": 1
+          }
+        ],
+        "input_permutations": "all"
+      },
+      {
+        "id": "timestamps-first",
+        "events": [
+          {
+            "id": "A",
+            "kind": 9001,
+            "created_at": 99
+          },
+          {
+            "id": "B",
+            "kind": 9000,
+            "created_at": 100
+          }
+        ],
+        "input_permutations": "all"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "three-event-former-cycle",
+        "order": [
+          "C",
+          "A",
+          "B"
+        ]
+      },
+      {
+        "id": "independent-phase-order",
+        "order": [
+          "B",
+          "C",
+          "A"
+        ]
+      },
+      {
+        "id": "equal-sequence-id-tie",
+        "order": [
+          "A",
+          "B"
+        ]
+      },
+      {
+        "id": "timestamps-first",
+        "order": [
+          "A",
+          "B"
+        ]
+      }
+    ]
+  }
+}

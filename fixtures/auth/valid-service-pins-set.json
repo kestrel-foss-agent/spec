@@ -1,6 +1,11 @@
 {
   "description": "The auth agent sets one pinned service identity for one locator.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [],

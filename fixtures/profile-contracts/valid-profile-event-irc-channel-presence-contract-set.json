@@ -1,5 +1,5 @@
 {
-  "description": "profile-aware validation accepts an IRC channel presence state mapped as irc.channel_presence using a dependency-owned chat.channel object type",
+  "description": "profile-aware validation accepts an IRC channel presence snapshot mapped as irc.channel_presence using a dependency-owned chat.channel object type",
   "input": {
     "contract_fixtures": [
       "fixtures/profile-contracts/valid-chat-irc-surface-contract.json",
@@ -9,7 +9,7 @@
       "id": "3535353535353535353535353535353535353535353535353535353535353535",
       "pubkey": "b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5",
       "created_at": 1744300900,
-      "kind": 37800,
+      "kind": 7800,
       "tags": [
         ["overnet_v", "0.1.0"],
         ["overnet_et", "irc.channel_presence"],

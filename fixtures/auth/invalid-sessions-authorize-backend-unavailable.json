@@ -1,6 +1,11 @@
 {
   "description": "A signing request under an operator-configured unattended auto-approval agent is rejected with backend_unavailable when the chosen identity has no available signing backend.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "allow_unattended_autoapprove": true,
       "identities": [

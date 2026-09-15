@@ -1,0 +1,48 @@
+{
+  "description": "Dynamic IRC group IDs have one exact UTF-8 and RFC1459 folding construction.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "mixed-case-channel",
+        "network": "local",
+        "channel": "#OverNet"
+      },
+      {
+        "id": "rfc1459-specials",
+        "network": "local",
+        "channel": "#[A]\\^"
+      },
+      {
+        "id": "utf8-channel",
+        "network": "local",
+        "channel": "#é"
+      },
+      {
+        "id": "network-case-preserved",
+        "network": "Local",
+        "channel": "#room"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "mixed-case-channel",
+        "group_id": "irc-6c6f63616c-236f7665726e6574"
+      },
+      {
+        "id": "rfc1459-specials",
+        "group_id": "irc-6c6f63616c-237b617d7c7e"
+      },
+      {
+        "id": "utf8-channel",
+        "group_id": "irc-6c6f63616c-23c3a9"
+      },
+      {
+        "id": "network-case-preserved",
+        "group_id": "irc-4c6f63616c-23726f6f6d"
+      }
+    ]
+  }
+}

@@ -24,6 +24,7 @@ This first version is intentionally narrow. It defines:
 - adapted observed channel mode-change mapping for `MODE`
 - an optional derived channel presence state view
 - an optional minimal server-side IRC presentation slice for Overnet-backed IRC clients
+- optional persistent, key-owned nicknames within an authoritative IRC network
 - an optional endpoint-blind E2E direct-message profile for E2E-aware IRC clients
 - provenance and limitation requirements for adapted IRC data
 - baseline object identifiers for IRC network and channel objects
@@ -32,7 +33,7 @@ This version does not yet define:
 
 - user-scoped mode mapping
 - derived channel mode state or channel privilege state
-- IRC operator or service authority semantics
+- general IRC operator or service authority semantics beyond the optional profiles defined here
 - general write-back from Overnet into arbitrary IRC networks
 - full IRC-server numerics, listing, and multi-client synchronization semantics
 
@@ -205,6 +206,10 @@ An implementation MUST NOT replace the required `external_identity` nick string 
 
 IRC nicknames are not stable global identities.
 
+The optional ownership rules in section 13.1.3.1 reserve a nickname within one
+IRC network for an authenticated public key. They do not make that nickname a
+global identity or replace public-key-based channel permissions.
+
 An implementation conforming to this specification MUST treat IRC nick-based identity mapping as potentially unstable and MUST disclose this through provenance limitations when appropriate.
 
 At minimum, an IRC-adapted event defined by this specification MUST include limitation identifier `unsigned`.
@@ -243,14 +248,17 @@ irc:<network>:<channel>
 Where:
 
 - `<network>` is the IRC network identifier as used by the adapter
-- `<channel>` is the exact IRC channel name including its prefix, such as `#overnet`
+- `<channel>` is the IRC channel name, including its prefix, canonicalized by the RFC1459 folding rules in section 13.1.3
 
 Examples:
 
 - `irc:libera.chat:#overnet`
 - `irc:irc.example.org:&staff`
 
-The adapter MUST preserve channel case exactly as observed by the adapter's IRC environment unless a later revision of this specification defines canonical case-folding rules.
+All producers MUST use that folded spelling in object identifiers, cache keys,
+and subscriptions, independently of which spelling a frontend first observes.
+Original spelling MAY be retained separately for presentation and provenance.
+For example, `#OverNet` and `#oVERnEt` both identify `irc:<network>:#overnet`.
 
 For section 11.3.1, the registered name is canonicalized under `irc-rfc1459-v1`
 and the assigned target object identifier replaces the baseline channel object
@@ -278,12 +286,12 @@ irc:<network>:dm:<nick>
 Where:
 
 - `<network>` is the IRC network identifier as used by the adapter
-- `<nick>` is the exact IRC nick used as the direct-message peer identifier
+- `<nick>` is the direct-message peer nickname canonicalized by the RFC1459 folding rules in section 13.1.3
 
 Examples:
 
 - `irc:irc.libera.chat:dm:alice`
-- `irc:irc.example.org:dm:ChanServ`
+- `irc:irc.example.org:dm:chanserv`
 
 This direct-message object identifier is adapter-local and directional. This specification does not define a canonical shared conversation identifier across both IRC participants.
 
@@ -540,13 +548,22 @@ This mapping is observational. It records that an IRC mode change was observed. 
 
 ### 8.12 Derived Channel Presence State
 
-An implementation MAY publish a derived channel presence view for an IRC channel as an Overnet state event with:
+An implementation MAY publish a derived channel presence snapshot for an IRC channel as a regular Overnet event with:
 
-- `kind` `37800`
+- `kind` `7800`
 - `overnet_et` value `irc.channel_presence`
 - `overnet_ot` value `chat.channel`
 - `overnet_oid` value equal to the mapped IRC channel object identifier
 - exactly one `d` tag whose value equals `overnet_oid`
+
+A presence snapshot is an immutable observation, published through
+`overnet.emit_events` (and the `events` result of `adapters.derive`) when the
+program runtime is used. It MUST NOT use kind `37800`: that replacement key is
+already used by `chat.topic` for the same adapter and channel. The current
+presence view for one selected adapter and channel is its latest validated,
+non-removed `irc.channel_presence` event by greatest `created_at`, breaking ties
+by smallest lowercase event ID. A different adapter's observation MUST NOT
+replace it merely by having a newer timestamp.
 
 This derived state is secondary to the observed IRC event stream defined elsewhere in this specification. It MUST NOT be interpreted as canonical IRC truth beyond the adapter's observed scope.
 
@@ -835,6 +852,21 @@ For this profile:
 - when multiple instances expose the same authoritative hosted-channel deployment, they MUST resolve the same deterministic IRC-channel-to-group binding for the same `<network>` and `<channel>` pair
 - an implementation MAY discover dynamically created hosted authoritative channels by observing authoritative relay metadata for deterministic group identifiers; support for such discovery MUST NOT require a preconfigured static `channel_groups` entry for every hosted channel
 
+For dynamic creation, the deterministic group identifier MUST be:
+
+```text
+irc-<network_hex>-<channel_hex>
+```
+
+`network_hex` is the lowercase hexadecimal encoding of the exact IRC network
+label's UTF-8 bytes. `channel_hex` is the lowercase hexadecimal encoding of the
+RFC1459-folded channel name's UTF-8 bytes, including its channel prefix. Each
+byte contributes exactly two hex digits; no Unicode normalization, network
+case folding, or locale-dependent conversion is applied. For network `local`
+and channel `#OverNet`, the result is `irc-6c6f63616c-236f7665726e6574`.
+Statically provisioned group IDs remain permitted as described above; this
+formula governs dynamic creation and the naming binding below.
+
 #### 11.3.1 Optional Namespace-Aware Hosting Binding
 
 An implementation advertising `irc.naming.nip29.v1` MUST implement the IRC
@@ -891,15 +923,29 @@ For this profile:
 - `39002` membership snapshots MAY be partial and therefore MUST NOT be treated as exhaustive unless the implementation explicitly knows they are exhaustive for that deployment
 - when deriving current authoritative state, the implementation MUST process relevant authoritative events in one deterministic total order rather than in relay delivery order or local input-array order
 - the primary ordering key MUST be ascending `created_at`
-- when two events have the same `created_at`, the implementation MUST first preserve explicit per-session causal order when both events carry the same non-empty first `["overnet_authority", "<grant_event_id>"]` tag and both carry valid positive first `["overnet_sequence", "<n>"]` tags; in that case the lower `overnet_sequence` value MUST be applied first
-- when two same-second events are not ordered by the preceding per-session rule, the implementation MUST use the following semantic phase order:
-  - phase 0: `9000`, `9002`, and `9009`
+- within each equal-`created_at` bucket, the implementation MUST preserve
+  per-session sequence constraints: if two events have the same non-empty first
+  `overnet_authority` value and valid positive integer first `overnet_sequence`
+  values, the event with the smaller sequence MUST precede the other
+- to order a bucket, repeatedly select from the remaining events that have no
+  remaining lower-sequence event under the same grant; events without a valid
+  grant/sequence pair have no such predecessor
+- among these eligible events, select the lowest semantic phase, then the
+  smallest lowercase Nostr event ID:
+  - phase 0: `9000`, `9002`, `9009`, and accepted delegated `39000` metadata writes
   - phase 1: `9021`
   - phase 2: `9001` and `9022`
   - phase 3: relay-signed snapshots `39000`, `39001`, `39002`, and `39003`
-- this phase order means, for example, that same-second invite or metadata changes apply before same-second join requests across authorities, and same-second removals or leaves apply after same-second joins across authorities
-- when two events remain tied after `created_at`, per-session causal order, and semantic phase, the implementation MUST break the tie by ascending lowercase Nostr event id
-- authoritative derivation MUST NOT use grant id lexicographic order, actor nick order, or raw local input position as a semantic tie-break
+- remove the selected event from the bucket and repeat until empty. Duplicate
+  event IDs MUST be collapsed first. Equal sequence numbers impose no order on
+  each other; phase and event ID break their tie. These predecessor constraints
+  cannot form a cycle because they only increase sequence within one grant
+- phase is a preference among eligible events, not an additional precedence
+  constraint. Session causality may therefore require a phase-2 event before a
+  phase-0 event. Implementations MUST NOT implement these rules as a pairwise
+  comparator that switches between sequence and phase
+- authoritative derivation MUST NOT use grant ID, actor nick, or local input
+  position to break ties
 - authoritative recovery across relay reconnect, replay, duplicate delivery, and process restart MUST be idempotent
 - if an implementation has already observed accepted authoritative events for a known hosted channel, a stale empty relay refresh or stale subset of relay history MUST NOT erase that previously observed authoritative state
 - a restarted implementation MAY rebuild authoritative channel state from replayed relay history or persisted relay snapshots, but the resulting derived state MUST be equivalent to the state that would have been derived from the same accepted authoritative events before restart
@@ -1177,7 +1223,7 @@ This section does not define:
 
 - full IRC server conformance
 - complete numeric reply behavior beyond baseline registration
-- operator-service behavior beyond the minimal compatibility query behavior defined here
+- operator-service behavior beyond the compatibility queries and optional nickname ownership defined here
 - write-back to an upstream IRC network
 - multi-server federation
 
@@ -1362,10 +1408,115 @@ For this baseline:
 
 - `<server_name>` is the same server-presentable name used for registration numerics such as `001`
 - a failed `433` collision response MUST leave the client's current nick unchanged
-- a successful nick change MUST release the client's previous nick for reuse by later clients
-- a client disconnect MUST release that client's current nick for reuse by later clients
+- a successful nick change MUST release the client's previous live nick occupancy
+- a client disconnect MUST release that client's current live nick occupancy
+- a released nick is available for reuse subject to any persistent ownership under section 13.1.3.1; changing nick or disconnecting MUST NOT remove such ownership
 
-Once both commands have been accepted for a client connection, the implementation MUST treat that client as registered and MUST emit at least numeric `001` as a welcome reply.
+Once `NICK` and `USER` have been accepted, any CAP/SASL registration deferral
+under section 13.1.1 has ended, and any applicable nickname ownership check
+under section 13.1.3.1 has succeeded, the implementation MUST treat that client
+as registered and MUST emit at least numeric `001` as a welcome reply.
+
+#### 13.1.3.1 Optional Persistent Nickname Ownership
+
+An authoritative IRC server MAY support persistent nickname ownership using the
+authenticated actor binding in section 11.2. This is IRC server authorization
+state scoped to one configured network, with one authoritative ownership
+registry for that network. Frontends sharing it MUST use that same registry;
+matching network labels alone MUST NOT merge ownership or establish trust.
+A single-server deployment MAY keep the registry in its existing persistent
+storage without a separate service.
+
+This feature does not claim support for the [naming and hosting profile](../naming.md),
+whose current IRC binding covers hosted channels. It adds no global nickname
+namespace or transferable naming record.
+
+##### Registry and identity
+
+Each ownership record binds the RFC1459-folded nickname from section 13.1.3 to
+one owner identity public key. Presentational spelling MAY be retained, but
+case-equivalent spellings MUST address the same record. Only nicknames accepted
+by the server's nickname syntax may be claimed.
+
+- The owner MUST be the authenticated identity public key bound to the requesting
+  IRC connection, not a public key supplied as a command argument, an
+  `OVERNETKEY` advertisement, or a delegated session signing key.
+- Authentication MUST follow section 11.2 and the shared authentication rules.
+  The server MUST NOT require a nickname password or the user's private key.
+- Claim creation and release MUST be atomic and durably stored before success
+  is acknowledged. Concurrent claims for the same folded nick MUST produce at
+  most one owner. Repeating a claim by that same owner MUST report success
+  without changing ownership.
+- Ownership MUST survive nick changes, disconnects, delegation expiry, and
+  server restarts. Only an explicit release by the owning identity removes it.
+- Unavailable or malformed registry state MUST NOT be treated as an empty
+  registry. If current ownership cannot be established, the server MUST refuse
+  the affected claim, release, registration, or nickname change.
+
+Network policy MAY restrict new claims. Such a restriction MUST NOT reassign
+an existing claim or authorize its release by another identity. Transfers, key
+rotation, administrative reassignment, and recovery after loss of the owner's
+key are outside this initial feature.
+
+##### NickServ commands
+
+The server MUST reserve `NickServ`, including all case-equivalent spellings,
+for its own service and MUST NOT allow clients to use or claim that nick.
+Registered clients use ordinary IRC messages:
+
+| IRC command | Meaning |
+|---|---|
+| `PRIVMSG NickServ :REGISTER` | Claim the connection's current nickname for its authenticated identity. |
+| `PRIVMSG NickServ :DROP <nick>` | Release the named nickname, only if the authenticated identity owns it. |
+
+For example, a user already signed in through SASL `NOSTR` can enter
+`/msg NickServ REGISTER` in a conventional IRC client. No additional password
+or authentication exchange is required. Merely connecting or sending `NICK`
+MUST NOT create a persistent claim.
+
+Both operations MUST require a currently authenticated connection. A claim
+owned by another identity MUST be refused. Releasing an unclaimed nickname
+MUST report that it is unclaimed. Release MUST remove only the ownership
+record; it MUST NOT disconnect the current occupant or free live occupancy.
+
+The service name MUST use the comparison rules in section 13.1.3, and command
+words MUST be ASCII case-insensitive. Unsupported commands and extra arguments,
+including password arguments, MUST be rejected without changing ownership.
+The server MUST handle these service messages locally, not forward them to an
+ordinary client or emit them as adapted direct-message events. It MUST reply
+with a service `NOTICE` identifying the nickname and either success or the
+reason for refusal, such as authentication required, owned by another identity,
+not owned by the requester, unclaimed, invalid command, or registry unavailable.
+
+##### Nickname use and authentication order
+
+A claimed nickname MUST be usable only by a connection authenticated as its
+owner. Ownership checks MUST apply before registration completes, on later
+`NICK` changes, and when the connection's authenticated identity changes.
+Frontends MUST also enforce changes to registry ownership so that a new claim
+cannot leave a non-owner active under that nickname.
+Existing live-nick collision rules still apply: a second connection MUST NOT
+displace an existing occupant, even when both authenticate as the same owner.
+
+An initial `NICK` commonly precedes SASL. The server MUST allow authentication
+negotiation to finish before deciding whether an otherwise available claimed
+nickname belongs to that client. Until ownership is proved, that requested
+nickname MUST remain pending: it MUST NOT appear as an active user, authorize
+messages or channel activity, or occupy the nick so as to block a proven owner.
+
+When registration would otherwise complete, a pending nickname whose owner
+does not match the authenticated identity MUST be refused without sending
+`001`. A later unauthorized `NICK` change MUST leave the current nick unchanged.
+These ownership refusals MUST use numeric `433` with the baseline target and
+nickname parameters and explanatory text such as `Nickname is reserved`.
+An unauthenticated client can instead register with an unused, unclaimed nick,
+authenticate using `OVERNETAUTH`, and then request its owned nick.
+
+If an authenticated binding is cleared or changed to a different identity,
+the server MUST move the connection to an unused, unclaimed nick or disconnect
+it before exposing further activity under a nick owned by the previous
+identity. A nickname reservation itself MUST NOT authenticate a connection or
+grant channel membership, moderation rights, or session delegation.
 
 #### 13.1.4 Registration Reply Prelude Compatibility
 
@@ -1600,6 +1751,27 @@ When a registered client sends `NAMES <channel>` for a valid IRC channel name, t
 
 ### 13.3 Outbound Presentation Baseline
 
+Every outbound IRC line, including numerics and extensions, MUST pass these
+serialization checks before emission:
+
+- Prefix and middle-parameter values MUST be nonempty, contain no ASCII control
+  character (`U+0000`–`U+001F` or `U+007F`) or space, and MUST NOT begin with `:`.
+  Nick fields MUST also satisfy the server's nickname syntax; a nick-only
+  prefix MUST NOT contain `!`, `@`, or `:`. A field must not supply its own IRC
+  framing or separators.
+- Trailing text, including messages, topics, reasons, and encoded extension
+  payloads, MUST NOT contain NUL, CR, or LF.
+- The serializer MUST insert command separators and exactly one terminating
+  CRLF itself. It MUST NOT concatenate unchecked fields into a line.
+- If any field cannot be represented under these rules, the implementation
+  MUST suppress that entire line and make the rendering failure available to
+  the local caller or operator without logging private message content. It
+  MUST NOT silently strip characters, truncate the field, or emit additional
+  lines from the field. The original Overnet event remains unchanged.
+
+These checks take precedence over the field-substitution rules below. Valid
+UTF-8 text, including non-ASCII text in trailing parameters, is preserved.
+
 For a registered client, an implementation claiming support for this section MUST render the following Overnet data to IRC lines when the corresponding audience conditions in this section are satisfied:
 
 | Overnet semantic item | IRC line form |
@@ -1617,8 +1789,11 @@ For a registered client, an implementation claiming support for this section MUS
 For this baseline:
 
 - `<channel>` MUST be the IRC channel name obtained under section 7.2: from the
-  baseline `irc:<network>:<channel>` identifier or the verified naming binding
-- `<target_nick>` MUST be the exact IRC nick suffix derived from the `irc:<network>:dm:<target_nick>` object identifier
+  baseline `irc:<network>:<channel>` identifier or the verified naming binding;
+  a known presentational spelling MAY be used if it folds to that same name
+- the recipient MUST be selected by RFC1459-folded comparison of its registered
+  nick with the suffix of `irc:<network>:dm:<nick>`; rendered `<target_nick>`
+  MUST use that recipient's current presentational nick
 - `chat.message` rendering uses `body.text`
 - `chat.notice` rendering uses `body.text`
 - `chat.dm_message` rendering uses `body.text`
@@ -1628,7 +1803,7 @@ For this baseline:
 - `chat.quit` rendering uses `body.reason` as the trailing parameter when it is present and non-empty
 - `irc.nick` rendering uses `body.old_nick` as the prefix nick and `body.new_nick` as the new nick parameter
 - for `chat.message`, `chat.notice`, `chat.topic`, `chat.join`, `chat.part`, and `chat.quit`, the implementation MUST emit those lines only to client connections currently joined to that channel
-- for `chat.dm_message` and `chat.dm_notice`, the implementation MUST emit those lines only to client connections whose current registered nick exactly equals `<target_nick>`
+- for `chat.dm_message` and `chat.dm_notice`, the implementation MUST emit those lines only to client connections selected by that folded nickname comparison
 - for `irc.nick`, the implementation MUST emit the line only to client connections that currently share at least one joined channel with the nick change according to the implementation's current presentation membership view
 
 The authoritative moderated-channel profile in section 11.1 adds the `MODE`, `KICK`, and prefixed-`353` presentation rules defined in section 11.7.
@@ -1680,7 +1855,9 @@ For this baseline:
 - an inbound non-channel `PRIVMSG` or `NOTICE` MUST map to the corresponding directional `chat.dm` object
 - for an inbound non-channel `PRIVMSG <target_nick> :<text>`, the mapped `overnet_oid` MUST be `irc:<network>:dm:<target_nick>`
 - for an inbound non-channel `NOTICE <target_nick> :<text>`, the mapped `overnet_oid` MUST be `irc:<network>:dm:<target_nick>`
-- when the target nick matches a currently connected client nick only under the comparison rules in section 13.1.3, the implementation SHOULD use that client's current presentational nick spelling as the mapped direct-message target
+- `<target_nick>` in those object identifiers MUST be RFC1459-folded, regardless
+  of the recipient's current presentational spelling; presentation recovers the
+  registered nick using the folded lookup in section 13.3
 
 If the implementation carries that direct-message item across relays as a private message, it SHOULD apply the [Overnet Private Messaging Specification](../private-messaging.md) rather than publishing the plaintext direct-message body as an ordinary public Overnet core event.
 
@@ -1752,6 +1929,16 @@ An implementation claiming that support MUST, at minimum:
 - enforce `+t` against topic changes from senders lacking `irc.operator`
 - emit `336`, `337`, `338`, `339`, `367`, `368`, `404`, `474`, and `482` in the situations defined in section 11.6
 - render authoritative `MODE` and `KICK` changes back out through the IRC presentation surface according to section 11.7
+
+An implementation MAY additionally claim support for persistent nickname
+ownership under section 13.1.3.1. It MUST, at minimum:
+
+- provide the password-free `NickServ` claim and release commands using the authenticated identity key
+- atomically enforce one owner per case-folded nickname and retain claims across disconnects and restarts
+- reject unauthenticated claims, another identity's claim or release attempt, and use of a claimed nick by a non-owner
+- allow the owner to prove identity through SASL before deciding a pending nickname request, without granting pending requests live occupancy
+- preserve live-nick collision checks and prevent identity changes from retaining another identity's nick
+- refuse affected operations when authoritative ownership state is unavailable, rather than treating names as unclaimed
 
 An implementation MAY additionally claim support for relay-carried private direct messaging through the [Overnet Private Messaging Specification](../private-messaging.md).
 

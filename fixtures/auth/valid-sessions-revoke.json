@@ -1,6 +1,11 @@
 {
   "description": "The auth agent accepts one sessions.revoke request for a known local session handle.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

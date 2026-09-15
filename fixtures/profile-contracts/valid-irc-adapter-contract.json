@@ -21,9 +21,10 @@
           "description": "An IRC network namespace.",
           "id": {
             "scheme": "profile-defined",
-            "pattern": "^irc:[^:\\\\s]+$",
+            "pattern": "^irc:[^:\\s]+$",
             "examples": [
-              "irc:irc.libera.chat"
+              "irc:irc.libera.chat",
+              "irc:server.example"
             ]
           },
           "state": {
@@ -119,7 +120,7 @@
         },
         "irc.channel_presence": {
           "description": "A derived IRC channel presence state view.",
-          "kind": 37800,
+          "kind": 7800,
           "object_type": "chat.channel",
           "required_tags": [
             "overnet_v",

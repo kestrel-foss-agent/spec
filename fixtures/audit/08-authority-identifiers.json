@@ -1,0 +1,50 @@
+{
+  "description": "Authority record identifiers cannot collide with network objects or ambiguous component joins.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "irc-local",
+        "protocol": "irc",
+        "origin": "local"
+      },
+      {
+        "id": "colon-in-origin",
+        "protocol": "irc",
+        "origin": "a:b"
+      },
+      {
+        "id": "colon-in-protocol",
+        "protocol": "irc:a",
+        "origin": "b"
+      },
+      {
+        "id": "legacy-id-rejected",
+        "protocol": "irc",
+        "origin": "local",
+        "object_id": "irc:local"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "irc-local",
+        "object_id": "urn:overnet:adapter-authority:697263:6c6f63616c",
+        "distinct_from": "irc:local"
+      },
+      {
+        "id": "colon-in-origin",
+        "object_id": "urn:overnet:adapter-authority:697263:613a62"
+      },
+      {
+        "id": "colon-in-protocol",
+        "object_id": "urn:overnet:adapter-authority:6972633a61:62"
+      },
+      {
+        "id": "legacy-id-rejected",
+        "valid": false
+      }
+    ]
+  }
+}

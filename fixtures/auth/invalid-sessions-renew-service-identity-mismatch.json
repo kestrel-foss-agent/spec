@@ -1,6 +1,11 @@
 {
   "description": "A renewal request is rejected when the current pinned service identity no longer matches the stored session context.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

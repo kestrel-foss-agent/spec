@@ -180,7 +180,7 @@ The decrypted rumor `content` MUST be a UTF-8 JSON object with the following str
 
 ### 5.2 Required Payload Fields
 
-The decrypted JSON object MUST include:
+The decrypted JSON object MUST satisfy core section 2.3, including duplicate-member rejection, and MUST include:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -257,7 +257,7 @@ An implementation claiming support for relay-carried private IRC direct messagin
 - an IRC non-channel `PRIVMSG` carried across relays as a private direct message MUST use `private_type` value `chat.dm_message`
 - an IRC non-channel `NOTICE` carried across relays as a private direct message MUST use `private_type` value `chat.dm_notice`
 - the decrypted payload `object_type` MUST be `chat.dm`
-- the decrypted payload `object_id` MUST be `irc:<network>:dm:<target_nick>`
+- the decrypted payload `object_id` MUST be `irc:<network>:dm:<target_nick>`, with `<target_nick>` RFC1459-folded under IRC section 13.1.3
 - the decrypted payload `provenance` MUST follow the IRC adapter provenance rules
 
 This binding does not require a local-only IRC server implementation to use relay-carried encrypted transport for direct messages that never leave the local trust boundary.

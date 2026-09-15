@@ -1,0 +1,83 @@
+{
+  "description": "IRC output rejects line injection and malformed framing fields while preserving safe text.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "crlf-in-message",
+        "prefix": "alice",
+        "target": "#room",
+        "text": "hello\r\n:Other NOTICE bob :injected"
+      },
+      {
+        "id": "lf-in-topic",
+        "prefix": "alice",
+        "target": "#room",
+        "text": "one\ntwo"
+      },
+      {
+        "id": "nul-in-reason",
+        "prefix": "alice",
+        "target": "#room",
+        "text": "bye\u0000now"
+      },
+      {
+        "id": "space-in-prefix",
+        "prefix": "alice PRIVMSG",
+        "target": "#room",
+        "text": "hi"
+      },
+      {
+        "id": "prefix-with-userhost",
+        "prefix": "alice!user@host",
+        "target": "#room",
+        "text": "hi"
+      },
+      {
+        "id": "parameter-injection",
+        "prefix": "alice",
+        "target": "#room bob",
+        "text": "hi"
+      },
+      {
+        "id": "utf8-safe",
+        "prefix": "alice",
+        "target": "#room",
+        "text": "Hello, 世界"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "crlf-in-message",
+        "emit": false
+      },
+      {
+        "id": "lf-in-topic",
+        "emit": false
+      },
+      {
+        "id": "nul-in-reason",
+        "emit": false
+      },
+      {
+        "id": "space-in-prefix",
+        "emit": false
+      },
+      {
+        "id": "prefix-with-userhost",
+        "emit": false
+      },
+      {
+        "id": "parameter-injection",
+        "emit": false
+      },
+      {
+        "id": "utf8-safe",
+        "emit": true,
+        "line": ":alice PRIVMSG #room :Hello, 世界\r\n"
+      }
+    ]
+  }
+}

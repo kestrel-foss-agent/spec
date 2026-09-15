@@ -12,11 +12,11 @@
       "pubkey" : "b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5d6b4c5",
       "sig" : "a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9b0c1a9",
       "tags" : [
-         [ "d", "irc:" ],
+         [ "d", "urn:overnet:adapter-authority:697263:6972632e6c69626572612e63686174" ],
          [ "overnet_v", "0.1.0" ],
          [ "overnet_et", "core.adapter_authority" ],
          [ "overnet_ot", "core.adapter_authority" ],
-         [ "overnet_oid", "irc:" ],
+         [ "overnet_oid", "urn:overnet:adapter-authority:697263:6972632e6c69626572612e63686174" ],
          [ "v", "0.1.0" ],
          [ "t", "core.adapter_authority" ],
          [ "o", "core.adapter_authority" ]

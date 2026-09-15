@@ -186,6 +186,15 @@ Examples, explanations, and rationale are informative unless they are explicitly
 
 Overnet core events use structured JSON content for primary application data.
 
+Every JSON object at an Overnet protocol boundary MUST have unique member
+names, including nested objects, Nostr event envelopes, decoded event `content`,
+embedded signed records, authentication payloads, and contract documents.
+Names are compared exactly after JSON escape decoding: `"body"` and
+`"\u0062ody"` are duplicates. A decoder MUST detect and reject duplicates
+before converting to an object representation that could discard them. Choosing
+the first or last value is not permitted. This rule does not authorize
+rewriting signed content; the original signed bytes retain their meaning.
+
 All Overnet textual protocol elements MUST be Unicode scalar values encoded as UTF-8.
 
 Implementations MUST emit valid UTF-8 for every textual protocol element.
@@ -634,7 +643,7 @@ The following fields are carried by the Nostr event structure itself and MUST NO
 
 #### 6.3.2 Required Content Fields
 
-The Nostr event `content` field MUST be a JSON object with the following structure:
+The Nostr event `content` field MUST be a JSON string that decodes to an object with the following structure:
 
 ```json
 {
@@ -947,6 +956,11 @@ For baseline core authorization, a kind `7801` removal MUST be authorized agains
 
 Under the baseline core authorization model, a kind `7801` removal is authorized only when the removal event's Nostr `pubkey` matches the authoring `pubkey` of the target event identified by the `e` tag.
 
+The target event MUST itself be an Overnet core event with the same `overnet_ot`
+and `overnet_oid` as the removal. A mismatch or a non-Overnet target MUST be
+rejected, for both author-issued and delegated removals. Its core structure and
+any authorization required for that target MUST be validated.
+
 The target event used to establish this authorization MUST be a valid Nostr event: its `id` MUST match its content and its signature MUST verify against its `pubkey`. An event that fails this verification does not establish an authoring `pubkey`, so authorization cannot be established and the removal MUST be rejected. A consumer MUST NOT authorize a removal against an unverified or forged target event.
 
 A delegated removal MAY be authorized by a separate delegation event. When a kind `7801` removal uses delegation, it MUST include exactly one `overnet_delegate` tag whose value is the Nostr event ID of the delegation event being used for authorization.
@@ -958,11 +972,26 @@ The referenced delegation event MUST:
 - be a valid Nostr event whose `id` matches its content and whose signature verifies against its `pubkey`
 - be a valid baseline core delegation event as defined in §6.14, in particular using `kind` `7800` and native provenance
 - be an Overnet event with `overnet_et` value `"core.delegation"`
-- have the same `overnet_ot` and `overnet_oid` values as the removal event
+- have the same `overnet_ot` and `overnet_oid` values as both the removal event and its verified target event
 - have a `body.action` value of `"remove"`
 - have a `body.delegate_pubkey` value equal to the removal event's authoring `pubkey`
 - have an authoring `pubkey` equal to the target event's authoring `pubkey`
-- not be expired at the removal event's `created_at` timestamp when `body.expires_at` is present
+- have `body.expires_at` greater than the removal event's `created_at` when an expiry is present, and pass the live-admission or historical-verification rule below
+
+For a new delegated removal with an expiring grant, a receiver MUST additionally
+require its own current Unix time to be strictly less than `body.expires_at`.
+It MUST fail closed if it cannot establish the current time reliably. Expiry is
+an exclusive upper bound; event timestamps and clock tolerances MUST NOT extend
+it. This applies when a receiver first admits a removal, including one received
+through replication.
+
+Historical verification after expiry is permitted only for the exact removal
+ID whose timely admission is established by the receiver's trusted acceptance
+history or by an authenticated history source explicitly defined by an
+applicable profile. The removal's timestamp alone is insufficient. Required
+grant and acceptance evidence MUST remain available, and replay MUST NOT
+repeat side effects. Without such evidence, a previously unseen removal must
+pass live admission. Grants without `expires_at` have no time-based cutoff.
 
 If a kind `7801` removal does not use delegation, it MUST NOT include an `overnet_delegate` tag.
 
@@ -997,8 +1026,19 @@ An adapter authority record is an Overnet State event with `kind` `37800` and `o
 An adapter authority record MUST:
 
 - be native Overnet data with `provenance.type` value `"native"`
-- set `overnet_oid` (and the `d` mirror) to the authority scope identifier `"<protocol>:<origin>"`, where `<protocol>` and `<origin>` are the `body.protocol` and `body.origin` values
+- set `overnet_oid` (and the `d` mirror) to
+  `urn:overnet:adapter-authority:<protocol_hex>:<origin_hex>`, where the two
+  components are the lowercase hexadecimal UTF-8 bytes of the exact
+  `body.protocol` and `body.origin` strings, respectively
 - include a `body` object with the fields defined below
+
+The `urn:overnet:adapter-authority:` identifier prefix is reserved for these
+objects. Hex encoding separates the components unambiguously, including when
+an origin contains colons. For protocol `irc` and origin `local`, the identifier
+is `urn:overnet:adapter-authority:697263:6c6f63616c`; the IRC network object
+`irc:local` remains a different object. The earlier draft's `<protocol>:<origin>`
+form is not an alias. A revised record must be newly signed; stored signed
+records MUST NOT be rewritten in place.
 
 Because the object is a kind `37800` parameterized replaceable event, each signing pubkey has at most one current authority record per authority scope. A signer revises its record by publishing a newer event for the same scope, and MAY revoke it by publishing a record with an empty `pubkeys` array.
 
@@ -1483,13 +1523,13 @@ The following topics remain intentionally open or are expected to be completed b
 
 - advanced query and filter behavior beyond the current relay companion specification
 - subscription resume and continuation rules
-- the exact session-oriented authentication handshake details where used
+- additional application bindings and deployment validation of the shared authentication exchange in [auth.md](auth.md)
 - stronger identity continuity, rotation, and revocation mechanisms
 - standard discovery and distribution mechanisms for adapter authority records (§6.15), including how consumers obtain candidate records before deciding whether to anchor them
 - governance conventions for delegated or transitive trust anchors and for reconciling competing authority records for the same origin
-- concrete reference tag conventions for revision, supersession, and removal relationships
-- detailed adapter specifications for systems such as IRC, email, and GitLab-like systems
-- a language-agnostic program runtime or program-protocol specification for Overnet programs
+- concrete reference conventions for revision and supersession beyond the specified removal relationship
+- additional adapter specifications for email and GitLab-like systems beyond the existing IRC companion
+- conformance and deployment experience for the existing [program runtime](programs/runtime.md), [protocol](programs/protocol.md), and [services](programs/services.md) drafts
 - application profile specifications such as chat, email, code hosting, marketplaces, and websites
 - storage and replication profiles
 - registry governance and publication details

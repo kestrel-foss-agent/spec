@@ -1,6 +1,11 @@
 {
   "description": "A request naming a method outside the baseline method set is rejected with protocol.unknown_method.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [],
       "policies": [],

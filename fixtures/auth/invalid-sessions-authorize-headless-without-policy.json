@@ -1,6 +1,11 @@
 {
   "description": "A headless auth request with no matching reusable policy fails closed rather than auto-approving.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

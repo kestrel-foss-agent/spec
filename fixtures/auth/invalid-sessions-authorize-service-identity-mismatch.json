@@ -1,6 +1,11 @@
 {
   "description": "A request for a locator with a pinned service identity is rejected when the presented service identity changes.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

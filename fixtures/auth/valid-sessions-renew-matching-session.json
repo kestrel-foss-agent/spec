@@ -1,6 +1,11 @@
 {
   "description": "A renewable session with unchanged identity, service, scope, and action may renew automatically under matching policy.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

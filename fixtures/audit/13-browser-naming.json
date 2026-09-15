@@ -1,0 +1,56 @@
+{
+  "description": "Browser binding v1 uses pre-provisioned named channels and cannot substitute authentication for controller signatures.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "existing-named-channel",
+        "browser_binding_version": 1,
+        "name_state": "active",
+        "membership_authorized": true
+      },
+      {
+        "id": "first-join-without-controller-request",
+        "browser_binding_version": 1,
+        "name_state": "not_found",
+        "authenticated": true,
+        "session_grant": true,
+        "signed_naming_change": false
+      },
+      {
+        "id": "unsupported-browser-naming",
+        "browser_binding_version": 1,
+        "method": "naming.commit"
+      },
+      {
+        "id": "nickserv-is-separate",
+        "browser_binding_version": 1,
+        "authenticated": true,
+        "method": "NickServ REGISTER",
+        "nickname_available": true
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "existing-named-channel",
+        "join_permitted": true
+      },
+      {
+        "id": "first-join-without-controller-request",
+        "registration_permitted": false,
+        "local_channel_created": false,
+        "outcome": "registration_required"
+      },
+      {
+        "id": "unsupported-browser-naming",
+        "error": "protocol.unknown_method"
+      },
+      {
+        "id": "nickserv-is-separate",
+        "claim_permitted": true
+      }
+    ]
+  }
+}

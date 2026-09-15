@@ -1,6 +1,11 @@
 {
   "description": "The auth agent lists reusable approval policies with stable policy identifiers.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [

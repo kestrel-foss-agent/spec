@@ -1,6 +1,11 @@
 {
   "description": "The auth agent revokes one known reusable approval policy by policy identifier.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [

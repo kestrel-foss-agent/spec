@@ -1,6 +1,11 @@
 {
   "description": "The auth agent lists tracked local session handles and their bound auth context.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [],

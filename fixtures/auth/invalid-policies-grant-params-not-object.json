@@ -1,6 +1,11 @@
 {
   "description": "A policies.grant request whose params is not an object is rejected with protocol.invalid_params.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [],

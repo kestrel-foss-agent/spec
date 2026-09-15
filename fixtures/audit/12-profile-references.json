@@ -1,0 +1,153 @@
+{
+  "description": "V1 reference checks have explicit shape and cardinality without implicit target resolution.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "missing-required",
+        "reference": {
+          "required": true,
+          "tag": "e",
+          "target_event_type": "chat.message"
+        },
+        "tags": []
+      },
+      {
+        "id": "empty-reference",
+        "reference": {
+          "required": true,
+          "tag": "e",
+          "target_event_type": "chat.message"
+        },
+        "tags": [
+          [
+            "e",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "malformed-event-id",
+        "reference": {
+          "required": true,
+          "tag": "e",
+          "target_event_type": "chat.message"
+        },
+        "tags": [
+          [
+            "e",
+            "not-an-event-id"
+          ]
+        ]
+      },
+      {
+        "id": "repeated-reference",
+        "reference": {
+          "required": true,
+          "tag": "e",
+          "target_event_type": "chat.message"
+        },
+        "tags": [
+          [
+            "e",
+            "1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "e",
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ]
+        ]
+      },
+      {
+        "id": "unresolved-valid-shape",
+        "reference": {
+          "required": true,
+          "tag": "e",
+          "target_event_type": "chat.message"
+        },
+        "tags": [
+          [
+            "e",
+            "1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "target_available": false
+      },
+      {
+        "id": "optional-absent",
+        "reference": {
+          "required": false,
+          "tag": "p",
+          "target_object_type": "identity.profile"
+        },
+        "tags": []
+      },
+      {
+        "id": "optional-malformed",
+        "reference": {
+          "required": false,
+          "tag": "p",
+          "target_object_type": "identity.profile"
+        },
+        "tags": [
+          [
+            "p"
+          ]
+        ]
+      },
+      {
+        "id": "object-reference",
+        "reference": {
+          "required": true,
+          "tag": "ref",
+          "target_object_type": "chat.channel"
+        },
+        "tags": [
+          [
+            "ref",
+            "urn:overnet:object:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "target_available": false
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "missing-required",
+        "profile_valid": false
+      },
+      {
+        "id": "empty-reference",
+        "profile_valid": false
+      },
+      {
+        "id": "malformed-event-id",
+        "profile_valid": false
+      },
+      {
+        "id": "repeated-reference",
+        "profile_valid": false
+      },
+      {
+        "id": "unresolved-valid-shape",
+        "profile_valid": true,
+        "target_verified": false
+      },
+      {
+        "id": "optional-absent",
+        "profile_valid": true
+      },
+      {
+        "id": "optional-malformed",
+        "profile_valid": false
+      },
+      {
+        "id": "object-reference",
+        "profile_valid": true,
+        "target_verified": false
+      }
+    ]
+  }
+}

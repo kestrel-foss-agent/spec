@@ -1,6 +1,11 @@
 {
   "description": "The auth agent reports its baseline protocol version.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [],
       "policies": [],

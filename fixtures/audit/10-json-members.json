@@ -1,0 +1,57 @@
+{
+  "description": "Duplicate members are rejected before object decoding loses them, including escaped equivalent names.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "duplicate-body",
+        "surface": "core.content",
+        "raw_json": "{\"provenance\":{\"type\":\"native\"},\"body\":{},\"body\":{\"text\":\"other\"}}"
+      },
+      {
+        "id": "escaped-member",
+        "surface": "core.content",
+        "raw_json": "{\"body\":{},\"\\u0062ody\":{}}"
+      },
+      {
+        "id": "nested-member",
+        "surface": "core.content",
+        "raw_json": "{\"body\":{\"action\":\"remove\",\"action\":\"other\"}}"
+      },
+      {
+        "id": "duplicate-challenge-scope",
+        "surface": "auth.challenge",
+        "raw_json": "{\"challenge\":\"nonce\",\"scope\":\"one\",\"scope\":\"two\"}"
+      },
+      {
+        "id": "unique-members",
+        "surface": "core.content",
+        "raw_json": "{\"provenance\":{\"type\":\"native\"},\"body\":{\"text\":\"hi\"}}"
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "duplicate-body",
+        "json_valid": false
+      },
+      {
+        "id": "escaped-member",
+        "json_valid": false
+      },
+      {
+        "id": "nested-member",
+        "json_valid": false
+      },
+      {
+        "id": "duplicate-challenge-scope",
+        "json_valid": false
+      },
+      {
+        "id": "unique-members",
+        "json_valid": true
+      }
+    ]
+  }
+}

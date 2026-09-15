@@ -5,6 +5,7 @@
       "visible_events": [
         {
           "id": "state-1",
+          "pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
           "created_at": 1700000000,
           "kind": 37800,
           "tags": [
@@ -19,7 +20,7 @@
     },
     "request": {
       "method": "GET",
-      "path": "/.well-known/overnet/v1/object?type=chat.channel&id=irc%3Alocal%3A%23overnet"
+      "path": "/.well-known/overnet/v1/object?type=chat.channel&id=irc%3Alocal%3A%23overnet&author=1111111111111111111111111111111111111111111111111111111111111111"
     }
   },
   "expected": {
@@ -27,6 +28,7 @@
     "json": {
       "object_type": "chat.channel",
       "object_id": "irc:local:#overnet",
+      "author": "1111111111111111111111111111111111111111111111111111111111111111",
       "removed": false,
       "state_event": {
         "id": "state-1",

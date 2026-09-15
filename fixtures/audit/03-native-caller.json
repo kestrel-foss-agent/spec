@@ -1,0 +1,118 @@
+{
+  "description": "Native application identity and administrative permission come from trusted caller context.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "spoofed-program",
+        "caller": {
+          "program_id": "other.app",
+          "authenticated": true,
+          "admin": false
+        },
+        "request": {
+          "method": "sessions.authorize",
+          "program_id": "irc.bridge"
+        }
+      },
+      {
+        "id": "self-grant",
+        "caller": {
+          "program_id": "other.app",
+          "authenticated": true,
+          "admin": false
+        },
+        "trusted_approval": false,
+        "request": {
+          "method": "policies.grant"
+        }
+      },
+      {
+        "id": "erase-pin",
+        "caller": {
+          "program_id": "other.app",
+          "authenticated": true,
+          "admin": false
+        },
+        "trusted_approval": false,
+        "request": {
+          "method": "service_pins.forget"
+        }
+      },
+      {
+        "id": "unverified-remembered-policy",
+        "caller": {
+          "authenticated": false
+        },
+        "matching_policy": true,
+        "interactive": false
+      },
+      {
+        "id": "unverified-one-time-approval",
+        "caller": {
+          "authenticated": false
+        },
+        "trusted_approval": true
+      },
+      {
+        "id": "foreign-session",
+        "caller": {
+          "program_id": "other.app",
+          "authenticated": true,
+          "admin": false
+        },
+        "request": {
+          "method": "sessions.renew",
+          "session_owner": "irc.bridge"
+        }
+      },
+      {
+        "id": "trusted-administration",
+        "caller": {
+          "program_id": "agent.controls",
+          "authenticated": true,
+          "admin": true
+        },
+        "request": {
+          "method": "policies.grant"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "spoofed-program",
+        "error": "auth.policy_denied"
+      },
+      {
+        "id": "self-grant",
+        "error": "auth.policy_denied",
+        "state_changed": false
+      },
+      {
+        "id": "erase-pin",
+        "error": "auth.policy_denied",
+        "state_changed": false
+      },
+      {
+        "id": "unverified-remembered-policy",
+        "approved": false
+      },
+      {
+        "id": "unverified-one-time-approval",
+        "approved": true,
+        "remembered_policy_created": false,
+        "session_handle_returned": false
+      },
+      {
+        "id": "foreign-session",
+        "error": "auth.policy_denied"
+      },
+      {
+        "id": "trusted-administration",
+        "permitted": true
+      }
+    ]
+  }
+}

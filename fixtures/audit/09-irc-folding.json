@@ -1,0 +1,64 @@
+{
+  "description": "Case-equivalent names have stable object identifiers and direct messages use folded recipient matching.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "dm-uppercase",
+        "network": "local",
+        "target": "ALICE",
+        "registered_nick": "Alice"
+      },
+      {
+        "id": "dm-rfc1459",
+        "network": "local",
+        "target": "[ALICE]",
+        "registered_nick": "{alice}"
+      },
+      {
+        "id": "channel-multiple-frontends",
+        "network": "local",
+        "observed_names": [
+          "#OverNet",
+          "#oVERnEt"
+        ]
+      },
+      {
+        "id": "channel-special-folding",
+        "network": "local",
+        "observed_names": [
+          "#[A]\\^"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "dm-uppercase",
+        "object_id": "irc:local:dm:alice",
+        "deliver": true,
+        "rendered_target": "Alice"
+      },
+      {
+        "id": "dm-rfc1459",
+        "object_id": "irc:local:dm:{alice}",
+        "deliver": true,
+        "rendered_target": "{alice}"
+      },
+      {
+        "id": "channel-multiple-frontends",
+        "object_ids": [
+          "irc:local:#overnet",
+          "irc:local:#overnet"
+        ]
+      },
+      {
+        "id": "channel-special-folding",
+        "object_ids": [
+          "irc:local:#{a}|~"
+        ]
+      }
+    ]
+  }
+}

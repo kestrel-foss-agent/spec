@@ -1,6 +1,11 @@
 {
   "description": "The auth agent forgets one pinned service identity by locator.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "agent.controls",
+      "admin": true
+    },
     "agent": {
       "identities": [],
       "policies": [],

@@ -1,6 +1,11 @@
 {
   "description": "An exact reusable policy match for a pinned service identity succeeds headless without requiring a new approval prompt.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

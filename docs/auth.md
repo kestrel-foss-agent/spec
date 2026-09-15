@@ -91,7 +91,8 @@ This specification is designed so that:
 
 ### 4.1 Authentication Agent
 
-An authentication agent is one local per-user service that:
+An authentication agent is one local component, isolated to a user account or
+browser profile, that:
 
 - accesses one or more local identities through configured secret backends
 - evaluates approval policy
@@ -103,7 +104,9 @@ This document also uses the shorter term "auth agent".
 
 ### 4.2 Auth-Agent Client
 
-An auth-agent client is one local program component that talks to the auth agent over the local auth-agent protocol defined by this document.
+An auth-agent client is one program component that talks to the auth agent
+through the local protocol in section 10 or a binding that preserves this
+document's authentication and approval semantics.
 
 An auth-agent client MAY be:
 
@@ -111,6 +114,7 @@ An auth-agent client MAY be:
 - a local UI
 - a CLI tool
 - a bridge component for one legacy protocol
+- a web application through the [browser binding](user-agent.md)
 
 ### 4.3 Bridge
 
@@ -216,15 +220,23 @@ Examples include:
 
 ### 5.1 Per-User Local Service
 
-The baseline deployment model is one auth-agent instance per local user account.
+An auth agent MAY run as a separate local process or inside a trusted host such
+as a browser extension. The separate-process model isolates the agent to a local
+user account; the browser model isolates it to a browser profile. Separate
+profiles MUST NOT implicitly share identities, approvals, pins, or sessions.
 
 An implementation MUST NOT require one system-wide auth agent shared across all local users.
 
-This baseline model is required because:
+The host MUST preserve the same key isolation, approval, service-trust, and
+session rules in either model. An embedded agent MUST be isolated from ordinary
+application content; loading signing code and an identity key into a requesting
+website does not satisfy this boundary.
 
-- keys are user-scoped
-- approvals are user-scoped
-- local per-user IPC permissions naturally fit per-user trust boundaries
+Section 10 defines the native IPC binding. The [User Agent specification](user-agent.md)
+defines the browser binding. An agent hosted entirely inside an extension need
+not expose a native socket or require a helper process. Neither binding requires
+a particular implementation language, cryptographic library, or repository
+layout.
 
 ### 5.2 Programs and Bridges Use the Agent
 
@@ -294,6 +306,81 @@ An auth agent MAY expose non-secret metadata for each local identity, including:
 
 The auth agent MUST treat backend-specific secrets, unlock material, and raw private key material as agent-private.
 
+### 6.5 Identity Creation and Import
+
+Identity creation and import MUST take place through trusted agent controls or
+the configured secret backend's trusted tools. A requesting application MUST NOT
+choose new key material for the user or perform identity import through an
+authentication request.
+
+For Nostr identities, creation MUST use cryptographically secure randomness.
+Import MUST validate the private key and derive its public identity before
+accepting it. Malformed imports and mismatched supplied public identities MUST
+be rejected without replacing existing identities. Importing an existing key
+MUST preserve its public identity; a local label is only display metadata.
+
+Creating another identity or replacing an identity's key MUST NOT inherit the
+old identity's approval policies or sessions merely because its label or local
+identifier is reused.
+
+### 6.6 Storage and Unlocking
+
+Agent-managed persistent private keys MUST use authenticated encryption at rest.
+The key needed to decrypt them MUST be protected by a local unlock secret or a
+platform secret store, rather than stored unprotected beside the encrypted keys.
+External backends remain responsible for protecting their own secret material.
+
+Unlocking belongs to trusted agent or backend interaction. A website request or
+remembered application approval MUST NOT itself unlock an identity. A local
+unlock secret is not a remote-service password and MUST NOT be sent to an
+application or service.
+
+An agent-managed key store MUST start locked after a browser or standalone agent
+restart unless an explicitly configured platform backend supplies authorized
+access. A transient background reload MAY retain an existing unlock only through
+host-protected memory confined to the same user/profile session; that material
+MUST be cleared on lock or session exit. It MUST NOT be persisted unencrypted to
+resume background execution.
+
+The agent MUST provide a trusted way to lock it. Locking MUST stop new signing,
+discard cached unlocked key material, and prevent unfinished requests from
+returning signing results. Locking does not revoke artifacts already delivered
+to a service.
+
+### 6.7 Backup and Restore
+
+An implementation managing exportable identity keys MUST provide trusted backup
+and restore controls. A backup MUST use authenticated encryption and be sufficient
+to restore the same public identity in a compatible fresh installation. It MUST
+NOT depend only on a wrapping key in the installation being backed up. The implementation MUST
+document its backup format and recovery steps. This version does not prescribe
+one backup format or recovery service.
+
+Export requires explicit authorization through trusted controls. Backups,
+private keys, and unlock material MUST NOT be returned through application APIs,
+logged, or automatically uploaded by the agent or binding. Backends that do not
+allow key export MUST explain their supported recovery path, if any.
+
+Restoring a key MUST validate it as an import under section 6.5. Identity restore
+MUST NOT restore pending requests, sessions, or remembered application approvals.
+A user MUST explicitly choose any replacement of an existing identity. An
+identity backup does not promise to back up application data or remotely held
+membership and nickname records.
+
+### 6.8 Persistence and Restart
+
+Identity creation and import, and changes to remembered approvals and service
+pins, MUST be saved durably before reporting success. On restart the agent MUST
+retain those saved identities and trust decisions, subject to section 6.6's
+unlock rules. Missing or unreadable state MUST NOT silently cause identity
+replacement, discarded pins, or broader approval.
+
+An interrupted approval is not a remembered approval. If the agent cannot
+preserve the requesting caller and unfinished operation safely across a restart,
+it MUST cancel that operation. Retained session state MUST be checked for expiry
+and current policy before reuse; stored artifacts do not authorize new signing.
+Browser document lifetime and reconnection are defined by the browser binding.
+
 ## 6A. Reference Implementation Config Example
 
 This section is informative.
@@ -340,8 +427,11 @@ Example:
 ```
 
 `program_id` names the client program the policy authorizes, and it is matched
-exactly. The value above authorizes the IRC auth bridge; a different client
-requires its own policies, so the local IRC proxy — which authorizes as
+exactly against the authenticated caller binding required by section 10.1.1.
+This configuration example assumes that binding exists; supplying the same
+string in a request is not sufficient. The value above authorizes the IRC auth
+bridge; a different client requires its own policies, so the local IRC proxy —
+which authorizes as
 `irc.proxy` — is not covered by these. An agent with no matching policy has no
 way to ask a person for approval and refuses the request, so a `program_id` that
 does not name the client actually connecting presents as an approval failure
@@ -577,12 +667,28 @@ delegation. Before accepting a signed delegated action, the authority endpoint:
 - MUST reject the action unless the grant is signed by the asserted acting user's pubkey and its first `delegate` tag equals the action's signing pubkey
 - MUST reject the action unless the grant's first `relay` tag equals the authority endpoint's own configured URL
 - MUST reject the action unless the grant carries non-empty first `server` and `session` tags
-- MUST reject the action if the grant's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than the action's `created_at`
+- MUST reject the action if the grant's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than or equal to the action's `created_at`
+- for a new live action, MUST also reject it when the authority's current Unix time is greater than or equal to the grant's expiry; backdating `created_at` cannot bypass this check
 
 The authority MUST retain accepted unexpired grants for this lookup even when
 Nostr replaceable-event storage replaces an earlier grant from the same user.
 One user may have concurrent sessions. A retained grant MAY be dropped after
 its expiry; accepting a grant for another session does not itself invalidate it.
+
+Expiry is an exclusive upper bound. The authority MUST use its own clock for
+live admission, MUST NOT extend expiry by a client-supplied time or tolerance,
+and MUST fail closed if it cannot establish the current time reliably.
+
+Historical verification MAY evaluate a previously accepted action after expiry
+only when trusted acceptance history establishes that the action was admitted
+before expiry. Such history must come from the authority that admitted it or
+an explicitly trusted history source defined by the application binding, and
+must bind the exact event ID. An event's `created_at`, a relay delivery time,
+or an arbitrary peer's assertion is not that evidence. A new event ID always
+requires live admission. Replaying an already accepted event MUST NOT execute
+its side effects again. Required grant and acceptance evidence MUST remain
+available for historical verification even if removed from the live lookup;
+otherwise that verification fails closed.
 
 Successful verification establishes the effective acting pubkey. The application
 MUST still enforce the grant's scope and its own authorization rules for the
@@ -593,6 +699,9 @@ requested action. It does not grant membership or an application role by itself.
 A protocol binding MAY carry authentication and optional delegation together
 using the following JSON objects. These objects are exchanged with the service;
 they do not replace the local auth-agent request envelope in section 10.
+
+All JSON in this exchange MUST satisfy core section 2.3, including rejection
+of duplicate members in the outer payload and decoded signed event content.
 
 The service challenge object MUST contain string fields `challenge` and `scope`
 from section 9.5. If delegation is required for that session, it MUST additionally
@@ -608,15 +717,51 @@ context before accepting the combined exchange.
 
 ## 10. Auth-Agent Protocol
 
+This section defines the native IPC binding. An embedded agent may invoke the
+same operations internally without serializing IPC messages. Public bindings MAY
+expose a smaller set of operations and project their results, as the browser
+binding does, while preserving the shared authentication and approval rules.
+
 ### 10.1 Baseline Transport
 
-The required baseline transport is one local per-user IPC endpoint.
+For an agent exposing the native binding, the required baseline transport is
+one local per-user IPC endpoint.
 
 On systems that support Unix domain sockets suitably, the auth-agent endpoint MUST be one local Unix domain socket.
 
 On systems where Unix domain sockets are unavailable or unsuitable, an implementation MUST provide one semantically equivalent local per-user IPC endpoint.
 
 The auth-agent endpoint MUST be accessible only within the local trust boundary for the current user account.
+
+#### 10.1.1 Caller Identity and Administration
+
+The native binding MUST distinguish ordinary application calls from trusted
+agent administration. Local socket access and a matching user account do not
+by themselves authenticate a program or grant administrative authority.
+`program_id` in a request is an assertion, not proof of caller identity.
+
+To reuse program-scoped policy, the agent MUST obtain the caller's program
+identity from a trusted binding outside request content, such as a
+host-controlled launch channel or platform application identity. That binding
+MUST prevent another ordinary application from assuming the identity. The
+agent MUST reject a supplied `program_id` that differs from the bound identity
+with `auth.policy_denied`. The binding and its trust assumptions MUST be
+documented; no particular platform mechanism is required here.
+
+If the binding cannot authenticate a program, the agent MAY allow a fresh,
+explicit approval through trusted controls that labels the caller as
+unverified. It MUST NOT reuse or create remembered program approval, return a
+reusable local session handle, or permit unattended auto-approval for that
+caller. Without trusted interactive approval it MUST fail closed. An
+operator's auto-approval configuration does not authenticate callers.
+
+All `policies.*` and `service_pins.*` methods require a trusted administrative
+caller or an explicit decision through trusted agent controls. An ordinary
+request MUST NOT confer that authority on itself. Unauthorized calls MUST fail
+with `auth.policy_denied` without changing state or returning administrative
+data. Session listing, renewal, and revocation MUST be limited to sessions of
+the authenticated calling program; trusted agent administration may manage all
+sessions. Knowing another program's handle is not authorization to use it.
 
 ### 10.2 Socket Discovery
 

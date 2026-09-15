@@ -516,9 +516,9 @@ configured IRC view before routing. A matching label alone still does not
 establish namespace identity. The label MUST be 1 to 255 UTF-8 bytes and
 contain no ASCII control character, space, slash, or colon.
 
-At registration, `group_id` MUST be the deterministic value defined in the IRC
-specification section 11.3: `irc-` followed by lowercase hex UTF-8 bytes of
-`network`, `-`, and lowercase hex bytes of the canonical channel name.
+At registration, `group_id` MUST be the deterministic value defined in
+[IRC section 11.3](adapters/irc.md#113-channel-to-group-binding), using `network`
+and the canonical channel name. That section defines the exact byte encoding.
 `bootstrap_pubkey` MUST equal the registration request's signing pubkey. The
 group ID is interpreted within the namespace binding and assigned authority;
 equal group strings at other relays do not establish shared ownership.
@@ -546,8 +546,14 @@ it commits. It does not permit serving the group or seeding its operator before
 the host has verified the resulting current binding and proof. Failed
 registration attempts MUST NOT modify the winning group's application state.
 
-First `JOIN` may request namespace registration only after `not_found`. The
-registrar's atomic result decides who registered the name. Before a new empty
+First `JOIN` may request namespace registration only after `not_found` and
+with a complete controller-signed `naming.change`. An authenticated connection
+or session grant alone is insufficient. If the client cannot supply that
+request, the frontend MUST report that registration is required without
+creating a substitute local channel or signing as the user. Browser binding
+version 1 therefore uses names provisioned through controller-capable tooling;
+see [User Agent section 2.1](user-agent.md#21-named-channel-provisioning-in-version-1).
+The registrar's atomic result decides who registered the name. Before a new empty
 group accepts its initial operator grant or creation metadata, the authority
 MUST verify the committed binding and require the effective delegated actor
 to equal `bootstrap_pubkey`. Another user's earlier arrival at the relay MUST

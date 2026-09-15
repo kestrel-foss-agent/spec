@@ -18,7 +18,7 @@
           "overnet_v": "0.1.0",
           "private_type": "chat.dm_message",
           "object_type": "chat.dm",
-          "object_id": "irc:local:dm:Bob",
+          "object_id": "irc:local:dm:bob",
           "provenance": {
             "type": "adapted",
             "protocol": "irc",
@@ -38,7 +38,7 @@
     "assertions": [
       {
         "path": "decrypted_rumor.content.object_id",
-        "equals": "irc:local:dm:Bob"
+        "equals": "irc:local:dm:bob"
       },
       {
         "path": "decrypted_rumor.content.private_type",

@@ -1,0 +1,97 @@
+{
+  "description": "Removal authorization binds the verified target, removal, and grant to one object.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "delegate-target-other-object",
+        "target": {
+          "author": "alice",
+          "object_type": "chat.channel",
+          "object_id": "channel:B",
+          "core_valid": true
+        },
+        "removal": {
+          "author": "bob",
+          "object_type": "chat.channel",
+          "object_id": "channel:A"
+        },
+        "grant": {
+          "author": "alice",
+          "delegate": "bob",
+          "object_type": "chat.channel",
+          "object_id": "channel:A",
+          "action": "remove"
+        }
+      },
+      {
+        "id": "author-target-other-type",
+        "target": {
+          "author": "alice",
+          "object_type": "chat.channel",
+          "object_id": "object:A",
+          "core_valid": true
+        },
+        "removal": {
+          "author": "alice",
+          "object_type": "chat.thread",
+          "object_id": "object:A"
+        }
+      },
+      {
+        "id": "non-core-target",
+        "target": {
+          "author": "alice",
+          "kind": 1,
+          "core_valid": false
+        },
+        "removal": {
+          "author": "alice",
+          "object_type": "chat.channel",
+          "object_id": "channel:A"
+        }
+      },
+      {
+        "id": "matching-object",
+        "target": {
+          "author": "alice",
+          "object_type": "chat.channel",
+          "object_id": "channel:A",
+          "core_valid": true
+        },
+        "removal": {
+          "author": "bob",
+          "object_type": "chat.channel",
+          "object_id": "channel:A"
+        },
+        "grant": {
+          "author": "alice",
+          "delegate": "bob",
+          "object_type": "chat.channel",
+          "object_id": "channel:A",
+          "action": "remove"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "delegate-target-other-object",
+        "authorized": false
+      },
+      {
+        "id": "author-target-other-type",
+        "authorized": false
+      },
+      {
+        "id": "non-core-target",
+        "authorized": false
+      },
+      {
+        "id": "matching-object",
+        "authorized": true
+      }
+    ]
+  }
+}

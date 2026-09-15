@@ -52,7 +52,9 @@ does not define profile-specific top-level fields in `content`.
 
 ## 3. Contract Document Format
 
-An Overnet Profile Contract v1 document is a UTF-8 JSON object.
+An Overnet Profile Contract v1 document is a UTF-8 JSON object. Core section 2.3
+requires duplicate-member rejection throughout the document before ordinary
+object decoding; JSON Schema validation alone cannot detect discarded members.
 
 The document MUST conform to
 `schemas/profile-contract-v1.schema.json`.
@@ -324,6 +326,9 @@ Each `references` entry contains:
 | `target_event_type` | string or null | yes | Target event type, when event-typed. |
 
 Exactly one of `target_object_type` or `target_event_type` MUST be non-null.
+Reference `name` values MUST be unique within an event type. Non-null reference
+`tag` values MUST also be unique within that event type: v1 assigns one target
+type to each declared reference tag, without marker-based disambiguation.
 
 If `required` is true, `tag` MUST NOT be null.
 
@@ -544,8 +549,26 @@ A profile-aware validator MUST reject an event when any tag listed in
 A profile-aware validator MUST reject an event when `content.body` does not
 conform to the contract event type's `body_schema`.
 
-A profile-aware validator MUST apply required tag-carried reference checks
-defined in `references`.
+For each reference declaration with a non-null `tag`, a profile-aware validator
+MUST check occurrences of that tag in the event:
+
+- If `required` is true, exactly one occurrence is required. If false, zero or
+  one occurrence is allowed. Repeated occurrences are invalid in either case.
+- A present occurrence MUST have a nonempty string in its second element.
+  Event references (`target_event_type`) MUST use a 64-character lowercase
+  hexadecimal Nostr event ID. Object references (`target_object_type`) carry
+  the target object's nonempty object identifier.
+- Additional tag elements do not change which value is the reference. Any
+  interpretation of relay hints or markers requires an applicable profile.
+- A declaration with `tag: null` is optional descriptive metadata and has no
+  tag-carried validation in v1.
+
+These are structural checks. They MUST NOT require fetching the target or
+claim that its existence, actual type, ownership, or authorization was proved.
+A companion profile may separately require resolution and those checks before
+use. An unavailable target therefore does not by itself fail contract shape
+validation; it can still prevent the application operation, as core removal
+authorization requires. Optional references are checked when present.
 
 Authorization enforcement is profile-specific. Passing the profile contract
 shape checks does not prove that the event is authorized.

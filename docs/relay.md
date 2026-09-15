@@ -480,12 +480,21 @@ This version does not define object search, object subscriptions, or broad objec
 A generic relay MUST provide the following HTTP endpoint:
 
 ```text
-GET /.well-known/overnet/v1/object?type=<object_type>&id=<object_id>
+GET /.well-known/overnet/v1/object?type=<object_type>&id=<object_id>&author=<pubkey>
 ```
 
 The `type` parameter is the Overnet object type.
 
-The `id` parameter is the Overnet object identifier.
+The `id` parameter is the Overnet object identifier. The required `author`
+parameter is one 64-character lowercase hexadecimal Nostr public key. Each
+parameter MUST occur exactly once; missing, repeated, or malformed parameters
+produce `400 invalid`. Values MUST be URL-encoded.
+
+The caller selects the author using its own identity or authority context. A
+relay MUST NOT choose an author by newest timestamp across competing signers.
+This endpoint reports that author's retained state at this relay; it does not
+establish ownership or replace profile-specific authority verification. It
+does not derive an aggregate object from kind `7800` event history.
 
 ### 11.3 Successful Response
 
@@ -495,15 +504,41 @@ On success, the relay MUST return HTTP `200` with a JSON object containing:
 |---|---|---|---|
 | `object_type` | string | yes | Requested object type |
 | `object_id` | string | yes | Requested object identifier |
-| `removed` | boolean | yes | Whether the object is currently represented as removed in the visible relay view |
-| `state_event` | object or null | yes | Latest visible matching kind `37800` event, or `null` |
-| `removal_event` | object or null | yes | Latest visible matching kind `7801` event for the same object reference, or `null` |
+| `author` | string | yes | Requested state author public key |
+| `removed` | boolean | yes | Whether the selected author's current state event is tombstoned |
+| `state_event` | object or null | yes | Selected kind `37800` event, or `null` when tombstoned |
+| `removal_event` | object or null | yes | Authorized kind `7801` tombstone targeting that exact state event, or `null` |
 
-For this version:
+For this version, the relay MUST:
 
-- `state_event` MUST be the latest visible matching kind `37800` event by `created_at` then `id`
-- `removal_event` MUST be the latest visible matching kind `7801` event by `created_at` then `id`
-- the response MUST reflect current relay visibility after policy filtering
+1. Select the latest retained, validated kind `37800` event matching object
+   type, object ID, and author, by greatest `created_at`, breaking ties by
+   smallest lowercase event ID. Select before applying tombstones. It MUST NOT
+   fall back to another author or an older state because this state is removed
+   or access is denied.
+2. Apply read-access policy to the selected state and its removal evidence.
+   If access is denied, return an applicable error from section 11.4 rather
+   than leaking that evidence through a successful response.
+3. Consider only retained kind `7801` removals authorized under the core whose
+   object reference matches and whose `e` tag targets that exact state ID.
+   A delegated remover may have a different signing pubkey from `author`, but
+   MUST pass the core delegation checks. Choose the removal with greatest
+   `created_at`, breaking ties by smallest lowercase event ID.
+4. If such a removal exists, return `removed: true`, `state_event: null`, and
+   that `removal_event`. Otherwise return `removed: false`, the selected state,
+   and `removal_event: null`.
+
+A removal of an older state or of a regular event on the object does not remove
+the selected state. A newer valid state can therefore supersede a tombstoned
+older state. Removing a tombstone does not undo the original removal under
+this baseline; restoration requires a new authorized state event.
+
+The relay MUST retain sufficient verified state/removal evidence to evaluate
+this view, or return `503 unavailable` when discarded or unresolved evidence
+prevents that evaluation. It MUST NOT resurrect an older state by forgetting
+its removal. If no matching state or evidence of one is retained, return
+`404 not_found`. `removed` describes this author's current state representation,
+not a profile-wide deletion of every event associated with the object.
 
 ### 11.4 Error Responses
 
@@ -527,6 +562,7 @@ The following example is informative.
 {
   "object_type": "chat.channel",
   "object_id": "irc:local:#overnet",
+  "author": "1111111111111111111111111111111111111111111111111111111111111111",
   "removed": false,
   "state_event": {
     "id": "7b5d...",

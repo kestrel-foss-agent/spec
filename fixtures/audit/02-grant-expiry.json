@@ -1,0 +1,90 @@
+{
+  "description": "Live admission uses the receiver clock; only trusted prior acceptance permits replay after expiry.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "backdated-new-action",
+        "now": 201,
+        "expires_at": 200,
+        "action_created_at": 190,
+        "event_id": "new",
+        "trusted_prior_acceptance": false
+      },
+      {
+        "id": "before-expiry",
+        "now": 199,
+        "expires_at": 200,
+        "action_created_at": 199,
+        "event_id": "new",
+        "trusted_prior_acceptance": false
+      },
+      {
+        "id": "at-expiry",
+        "now": 200,
+        "expires_at": 200,
+        "action_created_at": 199,
+        "event_id": "new",
+        "trusted_prior_acceptance": false
+      },
+      {
+        "id": "trusted-historical-replay",
+        "now": 201,
+        "expires_at": 200,
+        "action_created_at": 190,
+        "event_id": "accepted-1",
+        "trusted_prior_acceptance": {
+          "event_id": "accepted-1",
+          "accepted_at": 195
+        }
+      },
+      {
+        "id": "history-for-another-id",
+        "now": 201,
+        "expires_at": 200,
+        "action_created_at": 190,
+        "event_id": "new",
+        "trusted_prior_acceptance": {
+          "event_id": "accepted-1",
+          "accepted_at": 195
+        }
+      },
+      {
+        "id": "unavailable-clock",
+        "now": null,
+        "expires_at": 200,
+        "action_created_at": 190,
+        "trusted_prior_acceptance": false
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "backdated-new-action",
+        "accepted": false
+      },
+      {
+        "id": "before-expiry",
+        "accepted": true
+      },
+      {
+        "id": "at-expiry",
+        "accepted": false
+      },
+      {
+        "id": "trusted-historical-replay",
+        "historically_valid": true,
+        "new_side_effects": false
+      },
+      {
+        "id": "history-for-another-id",
+        "accepted": false
+      },
+      {
+        "id": "unavailable-clock",
+        "accepted": false
+      }
+    ]
+  }
+}

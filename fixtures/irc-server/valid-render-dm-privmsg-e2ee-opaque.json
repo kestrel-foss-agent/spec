@@ -16,7 +16,7 @@
       "data": {
         "private_type": "chat.dm_message",
         "object_type": "chat.dm",
-        "object_id": "irc:local:dm:Bob",
+        "object_id": "irc:local:dm:bob",
         "sender_identity": "Alice",
         "transport": {
           "kind": 1059,

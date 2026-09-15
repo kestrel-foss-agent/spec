@@ -58,6 +58,8 @@ Standard error is not part of the protocol stream and MUST NOT be used for proto
 ### 4.2 JSON Encoding
 
 Each protocol message payload MUST be a single JSON object encoded as UTF-8.
+It MUST satisfy the core section 2.3 duplicate-member rejection rule before
+decoding can discard member information.
 
 The payload object MUST NOT rely on whitespace, key ordering, or newline behavior for framing or interpretation.
 

@@ -1,0 +1,60 @@
+{
+  "description": "Presence snapshots do not replace the topic state from the same adapter and channel.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "topic-and-presence",
+        "events": [
+          {
+            "id": "topic-1",
+            "pubkey": "adapter",
+            "kind": 37800,
+            "event_type": "chat.topic",
+            "d": "irc:local:#room",
+            "created_at": 100
+          },
+          {
+            "id": "presence-1",
+            "pubkey": "adapter",
+            "kind": 7800,
+            "event_type": "irc.channel_presence",
+            "d": "irc:local:#room",
+            "created_at": 101
+          },
+          {
+            "id": "presence-2",
+            "pubkey": "adapter",
+            "kind": 7800,
+            "event_type": "irc.channel_presence",
+            "d": "irc:local:#room",
+            "created_at": 102
+          }
+        ]
+      },
+      {
+        "id": "legacy-presence-kind",
+        "event_type": "irc.channel_presence",
+        "kind": 37800
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "topic-and-presence",
+        "retained": [
+          "topic-1",
+          "presence-1",
+          "presence-2"
+        ],
+        "current_topic": "topic-1",
+        "current_presence": "presence-2"
+      },
+      {
+        "id": "legacy-presence-kind",
+        "profile_valid": false
+      }
+    ]
+  }
+}

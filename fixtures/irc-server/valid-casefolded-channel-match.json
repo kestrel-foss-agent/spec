@@ -21,6 +21,6 @@
   "expected": {
     "mapped_overnet_et": "chat.message",
     "mapped_overnet_ot": "chat.channel",
-    "mapped_overnet_oid": "irc:irc.libera.chat:#OverNet"
+    "mapped_overnet_oid": "irc:irc.libera.chat:#overnet"
   }
 }

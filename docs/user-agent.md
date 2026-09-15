@@ -1,120 +1,291 @@
-# Overnet User Agent Draft
+# Overnet User Agent Specification
 
-Initial design draft, 2026-09-10.
+Working draft, 2026-09-11. Requirements below are normative unless marked
+informative. This draft defines browser binding version 1; it is an
+implementation target, not a claim that existing clients implement every rule.
 
 ## 1. Purpose
 
-A person should be able to install an Overnet browser, open an application link,
-approve access, and start using the application. Reopening it after a reboot
-should not require a terminal, configuration edits, or manually starting helpers.
+A person should be able to install an Overnet browser extension, create or import
+an identity, open an application link, approve access, and use the application.
+Reopening it after a reboot should not require a terminal, configuration edits,
+or manually starting helpers.
 
-The browser provides an existing web engine and a connection to the local
-authentication agent. Applications supply their own interfaces and communicate
-with their services using the relevant protocols.
+The extension may host the authentication agent itself or connect to a separate
+local agent. Applications supply their own interfaces and communicate with their
+services using the relevant protocols. An independently developed application
+using this binding MUST work without adding application-specific code to the
+extension or joining an extension-maintained client list. User-controlled access
+policy still applies.
 
-An independently developed application using supported protocols should work
-without a browser update or inclusion in a browser-maintained client list.
-The browser is optional; other browsers, integrations, and native clients can
-use the same published contracts.
+Browser integration is optional. Native clients and other integrations can use
+the same shared authentication semantics. This document does not require a
+particular browser, implementation language, library, or repository layout.
 
-## 2. What We Already Have
+## 2. Responsibilities
 
-The [Authentication Specification](auth.md) defines:
+The [Authentication Specification](auth.md) remains authoritative for identities,
+key isolation, service trust, approval, the shared challenge/response and
+delegation exchange, and session semantics. Its sections 6.5–6.8 define identity
+creation/import, unlocking, backup/restore, and persistence. This document adds a
+browser binding to those rules.
 
-- local identities, private-key isolation, and secret backends;
-- service identity, trust, and pinning;
-- understandable approval and reusable policy;
-- shared service challenge/response and optional session delegation;
-- scoped authentication requests, signed artifacts, session handles, renewal,
-  and local revocation.
+The browser establishes the caller and provides a trusted route to the agent.
+The agent validates the request, obtains approval where needed, and produces
+signed artifacts. The application carries those artifacts to its service; the
+service verifies them and enforces application authorization.
 
-Those rules remain authoritative. This document does not define another
-authentication system, permission model, or session protocol.
+The [IRC companion](adapters/irc.md) carries the exchange through IRC commands
+and SASL. Other applications bind the same exchange to their own protocols. A
+service may hold a delegated session key while the user's identity private key
+stays in the local agent. Delegation remains optional.
 
-The [IRC companion](adapters/irc.md) carries the shared authentication exchange
-through IRC commands and SASL. Other applications can bind the same exchange to
-their protocols. A service can hold its own delegated session key while the
-user's identity key stays in the local agent; sign-in does not require delegation.
+Informative implementation boundaries:
 
-The [program runtime and services](programs/runtime.md) remain available to
-implementations that need them. Hosting a web interface does not require
-exposing the entire runtime to it.
+| Component | Responsibility |
+|---|---|
+| Shared protocol code | Event formats, verification, and construction of recognized authentication and delegation artifacts |
+| Authentication agent | Identities, approval policy, service trust, and authorized signing |
+| Browser integration | Host the agent or connect to it; establish the caller; supply trusted interaction and local storage access |
+| Application SDK | A convenience wrapper around the public browser messages |
 
-## 3. The Missing Piece: A Browser Binding
+These responsibilities can be modules in one implementation. Protocol rules do
+not depend on browser UI or storage APIs. Applications own their connections,
+data, and behavior. This binding does not expose a generic signing API, route all
+application traffic, or expose the [program runtime](programs/runtime.md).
 
-The auth agent currently accepts requests from local programs and bridges.
-A web application needs a safe way to make those same requests.
+### 2.1 Named-Channel Provisioning in Version 1
 
-The proposed addition is a small browser binding to the existing
-`sessions.authorize`, `sessions.renew`, and `sessions.revoke` operations.
-It preserves their request semantics, results, and errors. Exact JavaScript
-names and transport details should be settled through a small working trial.
+The public browser binding does not authorize or sign `naming.change` records.
+For applications using the optional naming profile, browser version 1 operates
+on names already registered through a controller-capable client or trusted
+administrative tooling. Such tooling uses the controller's signing authority;
+a web service MUST NOT request the user's private key to provide it.
 
-The browser binding needs to do five things:
+Authentication and session delegation do not substitute for a controller's
+signature. When a namespace-aware IRC frontend has verified `not_found`, a
+first `JOIN` without the required signed registration request MUST report that
+registration is required and MUST NOT create a local substitute channel. Existing named channels remain
+usable subject to their normal application permissions. This limitation does
+not prevent static IRC channel creation or authenticated NickServ claims,
+which do not use `naming.change`.
 
-1. **Identify the calling application.** The browser establishes the caller from
-   its actual origin and local user profile. A page cannot choose another
-   application's `program_id` or inherit a shared browser-wide approval. The
-   mapping into agent policy must be defined before exposing this binding.
-   Different paths or display names on one origin are not separate identities.
-2. **Keep approval trusted.** Identity selection, unlocking, and approval belong
-   to the agent's trusted interaction path. The browser may provide that UI, but
-   application content cannot approve itself or alter the decision.
-3. **Expose only the necessary operations.** A page cannot access raw keys, the
-   local IPC endpoint, policy administration, service-pin management, or another
-   application's identities and sessions.
-4. **Keep requests and sessions with their caller.** The browser restricts use of
-   returned session handles to the originating application instance. Navigation
-   or closure prevents a replacement page from receiving an old request's result
-   or using its local session access.
-5. **Preserve the existing guarantees.** The agent still validates recognized
-   authentication semantics and rejects opaque signing requests. The binding
-   does not widen approved authority. Local revocation still does not promise
-   remote revocation of an artifact already issued.
+Any future browser naming operation requires an explicit extension of the
+public binding with its own approval semantics. A request for such an operation
+in version 1 MUST fail with `protocol.unknown_method`; it MUST NOT be translated
+into authentication or generic signing.
 
-Applications continue to own their service communication and application logic.
-This draft adds no generic browser API for executing application operations,
-routing all traffic, or managing application storage. If a client needs a
-protocol bridge, that integration should be reusable independently of the
-browser and preserve the protocol's existing semantics.
+## 3. Caller and Approval Boundary
 
-## 4. The Normal Experience
+This binding supports top-level HTTP and HTTPS documents. The browser integration
+MUST derive the caller's origin from browser-provided document information. It
+MUST reject opaque origins and requests from subframes. The origin is the
+serialized scheme, host, and port; paths and display names do not distinguish
+applications.
 
-For an invitation to family chat:
+The requesting program identity used for agent policy MUST be derived from the
+local browser profile and actual origin, with distinct callers remaining
+distinct. This mapping MUST be stable when remembered approval is offered. An
+implementation MAY further restrict a decision to one request or document. The
+page MUST NOT supply its own `program_id`, profile, caller origin, local identity
+selection, or approval decision. Remembered policy MUST also bind the identity,
+service, scope, and action as required by auth.md section 8.3.
 
-1. The person opens the application's link.
-2. The browser loads its interface. The application requests authentication for
-   the intended service using the existing auth-agent request model.
-3. Trusted controls let the person create or select a local identity and approve
-   the actual requested access. Opening the link alone grants nothing.
-4. The application or its protocol bridge uses the returned artifacts to
-   authenticate. The service separately decides membership and other permissions.
-5. On reopening, the application reconnects through the same binding. Existing
-   reusable policy can avoid another approval prompt; changed trust or scope
-   still requires the agent's existing checks.
+Identity selection, creation/import, unlocking, backup/restore, approval, and
+policy administration MUST occur through trusted agent controls. Page content
+MUST NOT authorize these operations or impersonate their controls within the
+agent. Approval MUST identify the actual origin and show the requested identity,
+service trust context, scope, and any delegation and expiry. The agent MUST
+validate those values and enforce current policy at authorization time.
 
-The browser integration should make its local agent and any required helpers
-available without asking the person to launch them manually. Private-network
-reachability still needs to be provisioned by the deployment.
+A page-supplied scope or service address is not proof of service identity.
+Provisional locator trust MUST follow auth.md section 7.2. Existing service pins
+MUST NOT be bypassed by omitting identity evidence; a provider that cannot
+establish the pinned service identity MUST refuse the request.
 
-An existing web IRC interface can use the binding directly or through an
-appropriate protocol integration. We do not need to write its conversation UI.
-An arbitrary desktop IRC client does not become a web application automatically.
+The binding MUST associate every request with the actual originating document,
+as well as its profile and origin. A new document at the same URL or origin MUST
+NOT receive the old document's pending results. Trusted UI decisions MUST be
+bound to that same request and become unusable when it ends.
 
-## 5. First Implementation Test
+## 4. Browser Messages
 
-Build the smallest browser-to-agent integration and try it with an existing IRC
-interface and one unrelated application. Use ordinary application links for
-this trial; a new discovery format is not a prerequisite.
+Applications and the binding exchange plain JSON-compatible objects using
+`window.postMessage(message, location.origin)` in the requesting document.
+Both receivers MUST check `event.source === window`, the actual origin, the
+message type, and the request ID. The browser integration MUST independently
+establish the caller under section 3; page message fields are not caller proof.
 
-The trial succeeds when:
+Requests have this envelope:
 
-- both applications work in the same unchanged browser;
-- the user's private identity key stays in the local auth agent;
-- approval for one application cannot authorize the other;
-- denying access, navigating during approval, and changing service identity
-  preserve the existing auth guarantees;
-- reopening after a reboot works without terminal commands.
+```json
+{
+  "type": "overnet:request",
+  "id": "request-1",
+  "method": "authenticate",
+  "challenge": {
+    "scope": "https://lists.example/family",
+    "challenge": "service-issued-nonce"
+  }
+}
+```
 
-That trial should determine the small public browser binding we need to
-standardize. Broader browser features can follow demonstrated needs.
+`id` MUST be a non-empty string of at most 128 characters, unique to an operation
+within that document. `cancel` reuses the ID of the operation it cancels. Duplicate
+requests with an ID already in progress MUST be ignored, without replacing that
+operation or authorizing it twice. Providers MUST bound message sizes and the
+number of pending requests; a valid new request exceeding the pending limit
+receives `browser.busy`.
+
+A successful reply has `type: "overnet:response"`, the same `id`, and a `result`
+object. A failed reply has the same type and ID, a non-empty human-readable
+`error` string, and a `code` from section 4.4, with no `result`. Providers MUST
+return at most one terminal reply per accepted operation. Messages without a
+valid request envelope or ID MUST be ignored; unsupported methods in otherwise
+valid requests receive `protocol.unknown_method`.
+
+These messages are visible to scripts in the same document. Discovery and reply
+envelopes are not cryptographic proof that an extension or service is trusted.
+The service MUST verify the signed artifacts against its current challenge and
+session as specified in auth.md sections 9.5–9.8.
+
+### 4.1 Discovery
+
+`provider.info` requires no challenge and MUST NOT prompt or disclose local
+identities, keys, policies, pins, or sessions. Its result is:
+
+```json
+{ "version": 1, "methods": ["authenticate"] }
+```
+
+`version` identifies this browser binding, not the underlying agent or service
+protocol. `methods` lists application operations; the control methods
+`provider.info` and `cancel` are required by version 1 and are implicit. Discovery
+reports binding availability, not whether an identity is configured or unlocked,
+or whether the next request will be approved.
+
+### 4.2 Authentication
+
+`authenticate` requires `challenge`, the combined service challenge object from
+auth.md section 9.8. It MUST include `scope` and `challenge`. If any of the five
+delegation fields is present, all five MUST be supplied and validated. A provider
+MAY impose narrower duration and resource limits, but MUST reject a request it
+cannot honor rather than silently changing its scope or grant parameters.
+Requested delegation MUST still be unexpired when signing occurs. The values
+used for signing MUST be the validated values authorized by policy or shown in
+the trusted approval controls for that request.
+
+The binding translates this into the recognized authentication action and, when
+requested, delegation action under the agent's `sessions.authorize` semantics.
+It MUST obtain authority for both actions before returning a combined result.
+It MUST NOT expose raw signing or accept additional page fields as authority to
+change the caller, identity, or approved actions.
+
+The result MUST contain `auth_event` and, only when requested, `delegate_event`,
+as defined in auth.md section 9.8. Both MUST be signed by the same selected user
+identity and match the approved challenge and session. Failure or denial of any
+requested part MUST return an error with no partial result.
+
+Only these public signed artifacts are returned. Agent identity lists, private
+keys, backend details, and local session or renewal handles MUST NOT be exposed
+to the page. Version 1 exposes no `sessions.renew` or `sessions.revoke` method.
+For a new service connection or challenge, the application calls `authenticate`
+again; matching remembered policy may authorize it without another prompt.
+
+### 4.3 Cancellation and Lifetime
+
+`cancel` names a pending operation in the same document using its original ID.
+It MUST end that operation with `browser.cancelled`, close or invalidate its
+approval controls, and suppress any later result. Cancellation of an unknown or
+finished operation has no effect and receives no separate reply. If completion
+has already won the race, cancellation does not retract that result.
+
+The provider MUST expire an unfinished authentication operation no later than
+120 seconds after accepting it, with `browser.timeout`. Denial, navigation away,
+document closure, and loss of the document's binding connection MUST invalidate
+the pending approval and prevent delivery of later results. A closed document
+cannot receive an error; a replacement document MUST NOT receive it either.
+
+An application MUST also use finite local timeouts, since a missing, disabled,
+or restarted extension may not reply. On timeout or loss of its service
+connection it MUST cancel any pending request, discard late replies, and use a
+new request ID and current service challenge when retrying. Cancellation stops
+local work or result delivery; it does not promise remote revocation of an
+artifact already delivered.
+
+### 4.4 Errors
+
+Error messages MUST be safe to show to the requesting application and MUST NOT
+include secret-backend diagnostics, local paths, unlock material, or keys. The
+`error` string preserves the initial browser integration's display behavior;
+applications use `code` for programmatic handling.
+
+| Code | Meaning |
+|---|---|
+| `protocol.unknown_method` | The requested browser method is unsupported |
+| `protocol.invalid_params` | The challenge or method parameters are malformed or incomplete |
+| `auth.policy_denied` | The user or policy refused the requested access |
+| `auth.approval_required` | No matching approval is available and trusted approval cannot be obtained |
+| `auth.identity_required` | No identity has been selected or configured for this request |
+| `auth.service_identity_mismatch` | The request cannot satisfy an existing service pin |
+| `auth.backend_unavailable` | The agent cannot access the selected identity, including a locked backend that remains locked |
+| `auth.internal_failure` | An unexpected agent failure prevented completion |
+| `browser.busy` | The provider cannot accept another pending request |
+| `browser.cancelled` | The pending operation was cancelled |
+| `browser.timeout` | The pending operation expired |
+| `browser.unavailable` | The binding cannot reach or resume its agent |
+
+The applicable existing `auth.*` codes retain their meanings from auth.md.
+Applications MUST handle unrecognized error codes as failure, not success.
+
+## 5. Identity Management and Restart
+
+Browser integration MUST provide trusted controls for the identity lifecycle
+defined in auth.md sections 6.5–6.8, including creation/import, unlocking and
+locking, and backup/restore for agent-managed exportable keys. Those controls
+are separate from the website API. User-managed identity backups MUST remain
+usable after losing the original browser profile.
+
+Saved identities, remembered approvals, and service pins MUST survive ordinary
+browser restarts. Private keys and unlock material MUST NOT enter website
+storage or automatic browser synchronization. After extension suspension or
+restart, locked state and expired sessions MUST be handled under auth.md; memory
+contents alone are not durable identity storage.
+
+Pending requests and approvals MUST NOT be restored into a new document. If the
+provider cannot resume an operation with its original caller and decision
+intact, it MUST cancel it. A remembered approval may authorize a fresh request
+only after the identity is available and current trust and scope checks pass.
+
+The integration MUST make its agent available without requiring the person to
+start helpers manually. The first implementation target hosts the agent inside
+the extension and requires no separate language runtime or native connector.
+Private-network reachability still belongs to the deployment.
+
+## 6. Implementation Checks
+
+The first milestone is an existing web IRC interface using the shared exchange
+with an extension-hosted agent. A user creates or imports an identity, opens the
+application link, approves sign-in, and uses chat. Application-side messages and
+server authentication remain compatible with the current browser integration.
+The underlying signing implementation is checked against the applicable shared
+auth and core fixtures; browser behavior requires additional integration checks.
+
+The implementation checks MUST cover:
+
+- creation/import, lock/unlock, and backup/restore preserving the public identity;
+- restart preserving identity and saved trust, without replaying old approvals;
+- discovery without prompting or leaking identity metadata;
+- authentication alone and authentication with delegation, including denial
+  without partial results;
+- rejection of malformed challenges, expired grants, and unsatisfied service pins;
+- origin and profile isolation, including a forged page-supplied caller identity;
+- cancellation, timeout, navigation, and stale approval controls producing no
+  late artifacts for a replacement request or document;
+- reopening after a reboot without terminal commands or helper setup.
+
+Then exercise the same published binding with one unrelated application on a
+different origin. It MUST work with the same unchanged extension, and approval
+for either application MUST NOT authorize the other. Ordinary application links
+are sufficient; no new application discovery format or application registry is
+required for these milestones.

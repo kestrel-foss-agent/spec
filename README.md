@@ -7,7 +7,9 @@ GitHub: <https://github.com/overnet-project/spec>
 Overnet is a higher-level protocol and application platform built on top of [Nostr](https://nostr.org/).
 It is intended to support systems such as chat, email, code hosting, marketplaces, and websites, while emphasizing freedom, decentralization, self-hostability, and interoperability.
 
-At present, this repository contains the Overnet Core Specification draft plus the first companion adapter specification for IRC, along with shared conformance fixtures used by the reference implementation work.
+This repository contains the Overnet Core draft and companion specifications
+for relays, private messaging, authentication, browser clients, naming, profile
+contracts, IRC, and program runtimes, with shared conformance fixtures.
 
 In this specification family:
 
@@ -49,26 +51,27 @@ See [docs/status.md](docs/status.md) for more detail.
   - companion Overnet program runtime, protocol, and services specifications
 - [docs/profile-contracts.md](docs/profile-contracts.md)
   - optional machine-readable profile contract format
+- [docs/relay.md](docs/relay.md)
+  - publication, queries, subscriptions, and author-scoped object reads
+- [docs/private-messaging.md](docs/private-messaging.md)
+  - relay-carried encrypted direct messages
 - [docs/auth.md](docs/auth.md)
   - shared service authentication, session delegation, and the local authentication agent
 - [docs/user-agent.md](docs/user-agent.md)
-  - the initial design for connecting browser applications to the existing auth agent
+  - the browser authentication binding and client identity-management requirements
 - [docs/naming.md](docs/naming.md)
   - namespace registration, verifiable hosting authority, resolution, and planned transfers
 - [docs/operations/home-namespace.md](docs/operations/home-namespace.md)
   - operating policy for the initial private home namespace
-- [docs/profiles/](docs/profiles/)
-  - companion application profile specifications
 - [schemas/](schemas/)
   - JSON schemas for machine-readable specification artifacts
-- [docs/registries/](docs/registries/)
-  - registries, namespaces, and related reference material
 - [fixtures/](fixtures/)
   - conformance fixtures, examples, and test inputs/outputs
 
 ## Current Scope
 
-The current focus of this repository is the Overnet core plus the first real adapter pressure test.
+The current focus is making the core and companion drafts consistent and
+interoperable, with IRC as the first complete application integration.
 
 The current documents and fixtures cover:
 
@@ -81,10 +84,11 @@ The current documents and fixtures cover:
 - the first draft Overnet Program Protocol specification
 - the first draft Overnet Program Services specification
 - the draft Overnet Authentication specification, including the shared exchange and local agent
-- the initial User Agent draft for a browser binding to the existing authentication agent
+- the User Agent draft for the browser binding to a separate or extension-hosted authentication agent
 - the first draft Overnet Profile Contract format
 - the first draft Naming and Hosting Authority profile, including its optional IRC binding
 - initial auth-agent protocol and bridge fixtures
+- [audit regression scenarios](fixtures/audit/README.md) for authorization and interoperability boundaries
 
 The naming profile is an implementation target. It scopes unique names to an
 explicitly trusted namespace and starts with one active registrar per namespace.
@@ -93,10 +97,12 @@ resolution, persistent chat history, or message delivery between frontends.
 
 Application-specific behavior and additional adapters are still expected to be defined in companion specifications rather than folded into the core.
 
-The [User Agent draft](docs/user-agent.md) proposes a small browser binding to
-the existing authentication agent. It focuses on identifying the calling
-application and providing trusted interaction, with two independent applications
-as the first implementation test.
+The [User Agent draft](docs/user-agent.md) defines a small browser binding for
+discovery, authentication, and cancellation. The agent may run inside an
+extension or as a separate local process. The first browser milestone is
+existing webchat working with an extension-hosted agent, local identity controls,
+and no native helper; a second independent application checks reuse of the same
+public API. Shared authentication rules remain in [auth.md](docs/auth.md).
 
 This repository now contains initial working drafts for both the Overnet Program Runtime and Overnet Program Protocol.
 

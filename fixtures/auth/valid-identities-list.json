@@ -1,6 +1,11 @@
 {
   "description": "The auth agent lists the configured local identities with their public identity descriptors.",
   "input": {
+    "caller": {
+      "authenticated": true,
+      "program_id": "irc.bridge",
+      "admin": false
+    },
     "agent": {
       "identities": [
         {

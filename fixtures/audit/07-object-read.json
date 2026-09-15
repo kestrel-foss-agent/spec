@@ -1,0 +1,160 @@
+{
+  "description": "Object reads select one explicit author and apply removals only to the selected state event.",
+  "input": {
+    "model": "spec-audit-v1",
+    "cases": [
+      {
+        "id": "newer-other-author",
+        "author": "alice",
+        "states": [
+          {
+            "id": "A",
+            "author": "alice",
+            "created_at": 10
+          },
+          {
+            "id": "B",
+            "author": "mallory",
+            "created_at": 20
+          }
+        ],
+        "removals": []
+      },
+      {
+        "id": "older-state-removed",
+        "author": "alice",
+        "states": [
+          {
+            "id": "A",
+            "author": "alice",
+            "created_at": 10
+          },
+          {
+            "id": "B",
+            "author": "alice",
+            "created_at": 20
+          }
+        ],
+        "removals": [
+          {
+            "id": "R",
+            "target": "A",
+            "authorized": true,
+            "created_at": 30
+          }
+        ]
+      },
+      {
+        "id": "message-removed",
+        "author": "alice",
+        "states": [
+          {
+            "id": "A",
+            "author": "alice",
+            "created_at": 10
+          }
+        ],
+        "removals": [
+          {
+            "id": "R",
+            "target": "message-1",
+            "authorized": true,
+            "created_at": 30
+          }
+        ]
+      },
+      {
+        "id": "current-state-removed-by-delegate",
+        "author": "alice",
+        "states": [
+          {
+            "id": "A",
+            "author": "alice",
+            "created_at": 10
+          }
+        ],
+        "removals": [
+          {
+            "id": "R",
+            "author": "delegate",
+            "target": "A",
+            "authorized": true,
+            "created_at": 30
+          }
+        ]
+      },
+      {
+        "id": "unauthorized-removal",
+        "author": "alice",
+        "states": [
+          {
+            "id": "A",
+            "author": "alice",
+            "created_at": 10
+          }
+        ],
+        "removals": [
+          {
+            "id": "R",
+            "target": "A",
+            "authorized": false,
+            "created_at": 30
+          }
+        ]
+      },
+      {
+        "id": "author-required",
+        "author": null
+      },
+      {
+        "id": "missing-removal-evidence",
+        "author": "alice",
+        "discarded_required_evidence": true
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "newer-other-author",
+        "state_event": "A",
+        "removed": false,
+        "removal_event": null
+      },
+      {
+        "id": "older-state-removed",
+        "state_event": "B",
+        "removed": false,
+        "removal_event": null
+      },
+      {
+        "id": "message-removed",
+        "state_event": "A",
+        "removed": false,
+        "removal_event": null
+      },
+      {
+        "id": "current-state-removed-by-delegate",
+        "state_event": null,
+        "removed": true,
+        "removal_event": "R"
+      },
+      {
+        "id": "unauthorized-removal",
+        "state_event": "A",
+        "removed": false,
+        "removal_event": null
+      },
+      {
+        "id": "author-required",
+        "status": 400,
+        "error": "invalid"
+      },
+      {
+        "id": "missing-removal-evidence",
+        "status": 503,
+        "error": "unavailable"
+      }
+    ]
+  }
+}
