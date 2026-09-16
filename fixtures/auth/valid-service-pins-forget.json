@@ -24,7 +24,8 @@
       "params": {
         "locator": "wss://relay.example.test/auth"
       }
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

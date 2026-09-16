@@ -28,7 +28,9 @@
         "program_id": "irc.bridge",
         "identity_id": "default",
         "service": {
-          "locators": ["irc://irc.example.test/overnet"],
+          "locators": [
+            "irc://irc.example.test/overnet"
+          ],
           "display": "irc.example.test overnet"
         },
         "scope": "irc://irc.example.test/overnet",
@@ -43,14 +45,21 @@
             "params": {
               "kind": 22242,
               "tags": [
-                ["relay", "irc://irc.example.test/overnet"],
-                ["challenge", "6cf8a952df516a8e691c6138496516abe84ccfefa9678f518bb52f70b1ca966f"]
+                [
+                  "relay",
+                  "irc://irc.example.test/overnet"
+                ],
+                [
+                  "challenge",
+                  "6cf8a952df516a8e691c6138496516abe84ccfefa9678f518bb52f70b1ca966f"
+                ]
               ]
             }
           }
         ]
       }
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

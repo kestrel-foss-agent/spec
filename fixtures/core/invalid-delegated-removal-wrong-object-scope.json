@@ -9,7 +9,7 @@
    "description" : "Invalid: delegated removal references a delegation whose object scope does not match the removal object.",
    "expected" : {
       "overnet_valid" : false,
-      "reason" : "Delegation object scope does not match removal object"
+      "reason" : "object scope does not match removal object"
    },
    "input" : {
       "content" : "{\"provenance\":{\"type\":\"native\"},\"body\":{}}",

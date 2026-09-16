@@ -22,7 +22,8 @@
       "id": "service-pins-1",
       "method": "service_pins.list",
       "params": {}
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

@@ -26,7 +26,9 @@
           "identity_id": "default",
           "program_id": "irc.bridge",
           "service": {
-            "locators": ["wss://relay.example.test/auth"],
+            "locators": [
+              "wss://relay.example.test/auth"
+            ],
             "service_identity": {
               "scheme": "nostr.pubkey",
               "value": "1111111111111111111111111111111111111111111111111111111111111111"
@@ -48,7 +50,8 @@
           "id": "sess-1"
         }
       }
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

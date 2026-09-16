@@ -16,7 +16,8 @@
       "id": "info-1",
       "method": "agent.info",
       "params": {}
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

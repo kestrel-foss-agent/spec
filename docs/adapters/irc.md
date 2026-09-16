@@ -530,7 +530,7 @@ An implementation MAY publish a derived channel presence snapshot for an IRC cha
 - exactly one `d` tag whose value equals `overnet_oid`
 
 A presence snapshot is an immutable observation, published through
-`overnet.emit_events` (and the `events` result of `adapters.derive`) when the
+`overnet.emit_event` (and the `events` result of `adapters.derive`) when the
 program runtime is used. It MUST NOT use kind `37800`: that replacement key is
 already used by `chat.topic` for the same adapter and channel. The current
 presence view for one selected adapter and channel is its latest validated,

@@ -33,7 +33,8 @@
           "action": "session.delegate"
         }
       }
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

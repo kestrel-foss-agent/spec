@@ -38,7 +38,8 @@
       "id": "sessions-1",
       "method": "sessions.list",
       "params": {}
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

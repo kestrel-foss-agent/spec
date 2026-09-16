@@ -45,7 +45,9 @@
           "identity_id": "default",
           "program_id": "irc.bridge",
           "service": {
-            "locators": ["wss://relay.example.test/auth"],
+            "locators": [
+              "wss://relay.example.test/auth"
+            ],
             "service_identity": {
               "scheme": "nostr.pubkey",
               "value": "1111111111111111111111111111111111111111111111111111111111111111",
@@ -62,11 +64,26 @@
               "params": {
                 "kind": 14142,
                 "tags": [
-                  ["relay", "wss://relay.example.test/auth"],
-                  ["server", "irc://irc.example.test/overnet"],
-                  ["delegate", "9778a076e7d41b398fbde5d685e685b359cfc4f6e4316b6e67f2903288a65e05"],
-                  ["session", "renewed-session-1"],
-                  ["expires_at", "1776887945"]
+                  [
+                    "relay",
+                    "wss://relay.example.test/auth"
+                  ],
+                  [
+                    "server",
+                    "irc://irc.example.test/overnet"
+                  ],
+                  [
+                    "delegate",
+                    "9778a076e7d41b398fbde5d685e685b359cfc4f6e4316b6e67f2903288a65e05"
+                  ],
+                  [
+                    "session",
+                    "renewed-session-1"
+                  ],
+                  [
+                    "expires_at",
+                    "1776887945"
+                  ]
                 ]
               }
             }
@@ -84,7 +101,8 @@
         },
         "interactive": false
       }
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

@@ -16,7 +16,8 @@
       "id": "grant-params-1",
       "method": "policies.grant",
       "params": "not an object"
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

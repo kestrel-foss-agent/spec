@@ -28,7 +28,8 @@
       "id": "policies-1",
       "method": "policies.list",
       "params": {}
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {

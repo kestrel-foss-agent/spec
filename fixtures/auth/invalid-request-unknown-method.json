@@ -16,7 +16,8 @@
       "id": "unknown-method-1",
       "method": "no.such_method",
       "params": {}
-    }
+    },
+    "now": 1776880745
   },
   "expected": {
     "response": {
