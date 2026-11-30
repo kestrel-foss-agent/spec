@@ -12,6 +12,7 @@ use strict;
 use warnings;
 
 use File::Find;
+use FindBin qw($RealBin);
 use JSON::PP ();
 
 my $json = JSON::PP->new;
@@ -81,6 +82,12 @@ sub check_fixture {
     return;
 }
 
+# Resolve the checked-in fixtures relative to the tool, not the caller.
+my $root = "$RealBin/..";
+chdir $root or die "Cannot enter Spec checkout '$root': $!\n";
+die "Spec checkout is missing its fixtures directory\n" unless -d 'fixtures';
+die "Spec checkout is missing its schemas directory\n" unless -d 'schemas';
+
 my $fixture_count = 0;
 find(
     {
@@ -109,6 +116,9 @@ if (-d 'schemas') {
         'schemas'
     );
 }
+
+push @errors, "No fixture JSON files validated" unless $fixture_count;
+push @errors, "No schema JSON files validated" unless $schema_count;
 
 if (@errors) {
     print STDERR "$_\n" for @errors;
