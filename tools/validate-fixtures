@@ -59,14 +59,17 @@ sub check_fixture {
         push @errors, "$path: expected must be a JSON object";
     }
 
-    # Naming consistency: only for families whose expectation is the plain
-    # overnet_valid verdict. Families with additional *_valid dimensions
-    # (e.g. profile-contracts) name fixtures for the specific dimension, so
-    # the top-level verdict cannot be inferred from the filename.
     my $expected = $data->{expected};
-    if (ref $expected eq 'HASH' && exists $expected->{overnet_valid}) {
-        my @valid_keys = grep { /_valid\z/ } keys %$expected;
-        if (@valid_keys == 1) {
+    if (ref $expected eq 'HASH') {
+        my @valid_keys = sort grep { /_valid\z/ } keys %$expected;
+        for my $key (@valid_keys) {
+            if (!JSON::PP::is_bool($expected->{$key})) {
+                push @errors, "$path: expected.$key must be a JSON boolean";
+            }
+        }
+        # Only infer a filename verdict when overnet_valid is the sole
+        # validity dimension. Other families name the specific check.
+        if (@valid_keys == 1 && JSON::PP::is_bool($expected->{overnet_valid})) {
             my ($name) = $path =~ m{([^/]+)\z};
             my $verdict = $expected->{overnet_valid} ? 1 : 0;
             if ($name =~ /\Avalid-/ && !$verdict) {
