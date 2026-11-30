@@ -1,0 +1,23 @@
+name: Validate exact Spec README candidate
+on:
+  push:
+    branches: [kestrel/readme-implementation-map-ci]
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: a1a4cdf63bdb2116ab0308b889a0243a2add8ecc
+          persist-credentials: false
+      - name: Verify the documented command and companion links
+        run: |
+          test "$(git rev-parse HEAD)" = a1a4cdf63bdb2116ab0308b889a0243a2add8ecc
+          grep -Fx 'perl tools/validate-fixtures' README.md
+          grep -Fq 'https://github.com/overnet-project/overnet-client' README.md
+          grep -Fq 'https://github.com/overnet-project/email-server' README.md
+          perl tools/validate-fixtures
