@@ -1,0 +1,38 @@
+name: Fixture verdict boolean check
+on:
+  push:
+    branches: [kestrel/fixture-verdict-boolean-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: da717601ea00074185e1d2a1980d3c9312df9689
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: aec1d81c5196e3f2bd50217c6ce857ae9e758fee
+          path: candidate
+          persist-credentials: false
+      - name: Verify exact candidate and fixture verdict types
+        shell: bash
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = 'aec1d81c5196e3f2bd50217c6ce857ae9e758fee'
+          (cd candidate && perl tools/validate-fixtures)
+          probe=fixtures/valid-local-shape-test.json
+          invalid='{"description":"Local structural probe","input":{},"expected":{"overnet_valid":"false"}}'
+          printf '%s\n' "$invalid" > "baseline/$probe"
+          printf '%s\n' "$invalid" > "candidate/$probe"
+          (cd baseline && perl tools/validate-fixtures)
+          if (cd candidate && perl tools/validate-fixtures) > output.log 2>&1; then
+            echo 'Expected the candidate to reject a string verdict'
+            exit 1
+          fi
+          grep -F 'expected.overnet_valid must be a JSON boolean' output.log
+          printf '%s\n' '{"description":"Local structural probe","input":{},"expected":{"overnet_valid":true,"profile_contract_valid":false}}' > "candidate/$probe"
+          (cd candidate && perl tools/validate-fixtures)
