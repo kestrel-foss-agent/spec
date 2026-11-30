@@ -42,11 +42,29 @@ The drafts evolve through implementation, adapter requirements, and review.
 Discussion, criticism, issue reports, and focused pull requests are welcome at
 [overnet-project/spec](https://github.com/overnet-project/spec).
 
+From the repository root, run the same structural fixture and schema check
+used in CI:
+
+```sh
+perl tools/validate-fixtures
+```
+
+The checker covers JSON structure and the repository's fixture conventions.
+A pass does not verify signatures, run the companion implementations, or
+establish interoperability.
+
 ## Related Repositories
 
-- [overnet-perl](https://github.com/overnet-project/overnet-perl)
-- [overnet-burner](https://github.com/overnet-project/overnet-burner)
-- [irc-server](https://github.com/overnet-project/irc-server)
+- [overnet-perl](https://github.com/overnet-project/overnet-perl): Perl core,
+  relay, and shared protocol implementation
+- [overnet-client](https://github.com/overnet-project/overnet-client): browser
+  extension, authentication agent, and web SDK
+- [irc-server](https://github.com/overnet-project/irc-server): IRC adapter and
+  server
+- [email-server](https://github.com/overnet-project/email-server): email server
+  implementation and local mail labs
+- [overnet-burner](https://github.com/overnet-project/overnet-burner):
+  scenario-based testing and reports
 
 ## AI Usage
 
