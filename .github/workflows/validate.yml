@@ -29,3 +29,5 @@ jobs:
       # perl suffices and no dependency installation is needed.
       - name: Validate fixtures and schemas
         run: perl tools/validate-fixtures
+      - name: Test validator working-directory behavior
+        run: prove tools/t/validate-fixtures.t
