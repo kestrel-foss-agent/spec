@@ -1,0 +1,34 @@
+name: Validate exact Tor transport documentation
+on:
+  push:
+    branches: [kestrel/tor-client-transport-ci]
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4e89d523fa27df0a545e5236c6939fda63e48acd
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact product commit and Markdown links
+        run: |
+          test "$(git rev-parse HEAD)" = '4e89d523fa27df0a545e5236c6939fda63e48acd'
+          test "$(git rev-parse HEAD^)" = 'b640823cb56e9253dc22075ba936fc25f330b874'
+          git diff --check HEAD^ HEAD
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' README.md docs/transport.md docs/user-agent.md)"
+          test -s docs/transport.md
+          grep -Fq '(docs/transport.md)' README.md
+          grep -Fq '(transport.md)' docs/user-agent.md
+          grep -Fq 'The client MUST NOT resolve' docs/transport.md
+          grep -Fq 'verify the certificate' docs/transport.md
+          grep -Fq 'MUST NOT send it directly' docs/transport.md
+          ! grep -Eiq '\bdefault\b' docs/transport.md
+      - name: Run repository fixture and schema validation
+        run: perl tools/validate-fixtures
+      - name: Run validator regression checks
+        run: prove tools/t/validate-fixtures.t
