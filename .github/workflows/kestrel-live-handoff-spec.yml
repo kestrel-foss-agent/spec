@@ -1,0 +1,25 @@
+name: Verify the exact runtime handoff spec
+on:
+  push:
+    branches: [kestrel/live-handoff-spec-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 56fe5a173915b149df9bca2906e405c57a0a01d6
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the exact product revision and diff
+        run: |
+          test "$(git rev-parse HEAD)" = 56fe5a173915b149df9bca2906e405c57a0a01d6
+          git diff --check 3dfc5a3b0d72fcaf4b986722dea89f57ad86cf8d HEAD
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Run validator regression tests
+        run: prove tools/t/validate-fixtures.t
