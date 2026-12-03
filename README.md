@@ -26,6 +26,7 @@ are runnable implementations that consume or produce Overnet data.
 | [Profile contracts](docs/profile-contracts.md) | Optional machine-readable profile descriptions |
 | [IRC](docs/adapters/irc.md) | IRC mappings, authoritative channels, and server presentation |
 | [Program runtime](docs/programs/runtime.md) | Runtime responsibilities, program lifecycle, and permissions |
+| [Program live handoff](docs/programs/live-handoff.md) | Optional transfer between running program versions |
 | [Program protocol](docs/programs/protocol.md) | Framing, messages, and handshake |
 | [Program services](docs/programs/services.md) | Runtime service methods |
 | [Design decisions](docs/decisions.md) | Rationale and alternatives |

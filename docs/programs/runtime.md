@@ -162,6 +162,9 @@ The exact message envelope and structured error object are defined by the Overne
 
 ## 7. Lifecycle
 
+The optional [Live Handoff](live-handoff.md) companion defines continuity
+when replacing a program instance without replacing its supervising runtime.
+
 ### 7.1 Initialization
 
 Before normal operation begins, the session MUST begin with a program-to-runtime hello announcing supported protocol versions.
