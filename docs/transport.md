@@ -24,29 +24,26 @@ new connections, retries, reconnects, and every redirect the client follows.
 The client MUST NOT resolve an in-scope service hostname using the local
 network or contact that service directly.
 
-If Tor cannot start, the gateway is missing or unreachable, or the selected
-transport cannot carry a request, the client MUST report that the request
-cannot be sent and MUST NOT send it directly. Only an explicit user change
-to the transport selection can allow a direct connection. On a change to Tor,
-the client MUST stop using any existing direct connection for in-scope
-requests.
+If the client cannot connect to Tor or send a request through it, the client
+MUST report that the request cannot be sent and MUST NOT send it directly.
+Only an explicit user change to the transport selection can allow a direct
+connection. On a change to Tor, the client MUST stop using any existing
+direct connection for in-scope requests.
 
 For HTTPS, the client MUST verify the certificate for the intended service
 hostname. Tor does not permit bypassing certificate verification or
 downgrading to plaintext. A selected transport that cannot carry a required
 protocol MUST reject that operation rather than bypass the selection.
 
-## 3. Browser gateway (informative)
+## 3. Connecting to Tor (informative)
 
-A browser client without raw TCP sockets may use a gateway to reach Tor
-relays. It can accept a user-configured KPS address of the form
-`ip:port:certhash`; the certificate hash identifies the gateway peer.
-The gateway connection is a bootstrap and relay-access path, not a request
-to the Overnet service. The client builds and uses the Tor circuit locally.
-KPS is one implementation mechanism, not an Overnet wire requirement.
+How a client connects to Tor is an implementation choice. A client that
+cannot open raw TCP sockets may need intermediary infrastructure to reach
+Tor. Establishing that connection is separate from sending requests to the
+Overnet service.
 
-The gateway can observe the client's network address and its connections
-to Tor relays. A public service contacted through Tor sees an exit address,
+The infrastructure that connects the client to Tor may see the client's
+network address. A public service contacted through Tor sees an exit address,
 not the client's direct address on that connection. Transport selection does
 not hide a public key or other identity data shared with the service, and
 does not make application content end-to-end encrypted between users.
