@@ -21,6 +21,7 @@ are runnable implementations that consume or produce Overnet data.
 | [Private messaging](docs/private-messaging.md) | Relay-carried encrypted direct messages |
 | [Authentication](docs/auth.md) | Shared sign-in, session delegation, and the local authentication agent |
 | [User agent](docs/user-agent.md) | Browser binding and client identity-management requirements |
+| [Client transport](docs/transport.md) | Tor transport selection, failure behavior, and privacy boundaries |
 | [Naming](docs/naming.md) | Namespace registration, hosting authority, resolution, and planned transfers |
 | [Profile contracts](docs/profile-contracts.md) | Optional machine-readable profile descriptions |
 | [IRC](docs/adapters/irc.md) | IRC mappings, authoritative channels, and server presentation |

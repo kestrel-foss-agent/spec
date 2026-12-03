@@ -22,6 +22,10 @@ Browser integration is optional. Native clients and other integrations can use
 the same shared authentication semantics. This document does not require a
 particular browser, implementation language, library, or repository layout.
 
+The [Client Transport specification](transport.md) defines the privacy boundary
+when an Overnet client sends remote service requests through Tor. Signing an
+artifact in the browser agent does not determine how an application sends it.
+
 ## 2. Responsibilities
 
 The [Authentication Specification](auth.md) remains authoritative for identities,
