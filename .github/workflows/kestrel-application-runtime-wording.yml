@@ -1,0 +1,27 @@
+name: Verify the application runtime requirement
+on:
+  push:
+    branches: [kestrel/application-runtime-wording-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4ad4af82863f48ba1cbdeaa7d1213e17b3f505da
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the exact commit and documentation diff
+        run: |
+          test "$(git rev-parse HEAD)" = 4ad4af82863f48ba1cbdeaa7d1213e17b3f505da
+          git diff --check 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD
+          test "$(git diff --name-only 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD)" = docs/core.md
+          test -f docs/programs/runtime.md
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Run validator regression tests
+        run: prove tools/t/validate-fixtures.t
