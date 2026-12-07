@@ -3,7 +3,7 @@
 ## Current State
 
 The specifications are working drafts for implementation and review, not stable
-interoperability standards. The [document map](../README.md#documents) lists
+interoperability standards. The [document map](../README.md#spec-document-map) lists
 their scope. Concrete draft rules and fixtures exist for the core and companion
 protocols, but fixture coverage does not establish security or implementation
 conformance.
@@ -15,6 +15,9 @@ webchat with an extension-hosted agent and no native helper, followed by an
 independent application using the same public API.
 
 ## Milestones and Historical Notes
+
+<a name="spec-audit-corrections"></a>
+<a name="specification-audit-corrections-2026-09-15"></a>
 
 ### Specification Audit Corrections (2026-09-15)
 
@@ -72,7 +75,7 @@ choice of Nostr library are implementation decisions, not protocol rules.
 
 ### Persistent IRC Nickname Ownership (2026-09-11)
 
-The [IRC specification](adapters/irc.md#13131-optional-persistent-nickname-ownership)
+The [IRC specification](adapters/irc.md#spec-optional-persistent-nickname-ownership)
 now defines optional persistent nickname ownership within one configured IRC
 network. `NickServ REGISTER` and `DROP` use the connection's authenticated
 identity key, with no nickname password. Claims survive disconnects and restarts;
@@ -85,7 +88,7 @@ or give nicknames global identity semantics.
 
 ### Shared Authentication (2026-09-10)
 
-The [Authentication Specification](auth.md#95-shared-service-challenge-and-response)
+The [Authentication Specification](auth.md#spec-shared-service-challenge-and-response)
 now owns the shared challenge/response, optional session grants, and grant
 verification rules extracted from IRC. The local auth-agent API remains in the
 same document. IRC defines its commands, SASL framing, scope values, and

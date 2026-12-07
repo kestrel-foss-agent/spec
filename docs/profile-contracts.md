@@ -52,7 +52,7 @@ does not define profile-specific top-level fields in `content`.
 
 ## 3. Contract Document Format
 
-An Overnet Profile Contract v1 document is a UTF-8 JSON object. Core section 2.3
+An Overnet Profile Contract v1 document is a UTF-8 JSON object. [Data Type and Encoding Conventions](core.md#spec-data-type-and-encoding-conventions)
 requires duplicate-member rejection throughout the document before ordinary
 object decoding; JSON Schema validation alone cannot detect discarded members.
 
@@ -166,7 +166,7 @@ Version comparison uses numeric `major`, `minor`, and `patch` components. V1
 does not define pre-release or build metadata.
 
 Dependencies enable the explicit cross-contract reference resolution in
-section 6.
+[Contract Composition](#spec-contract-composition).
 
 ## 4. Object Type Definitions
 
@@ -205,6 +205,9 @@ The `scheme` field is one of:
 
 If `pattern` is not null, validators SHOULD treat it as a regular expression
 that object identifiers for the object type are expected to match.
+
+<a name="spec-object-state-declaration"></a>
+<a name="42-object-state-declaration"></a>
 
 ### 4.2 Object State Declaration
 
@@ -263,7 +266,7 @@ Profile contracts do not define event type semantics for kind `7801`. Kind
 ### 5.2 Object Type Link
 
 The event type's `object_type` identifies its target object type and corresponds
-to the event's `overnet_ot` tag. Resolve it using section 6.
+to the event's `overnet_ot` tag. Resolve it using [Contract Composition](#spec-contract-composition).
 
 ### 5.3 Required Tags
 
@@ -318,10 +321,10 @@ type to each declared reference tag, without marker-based disambiguation.
 If `required` is true, `tag` MUST NOT be null.
 
 Resolve the non-null target as an object type or event type, respectively,
-using section 6.
+using [Contract Composition](#spec-contract-composition).
 
 When `required` is true, the reference is a required tag-carried reference.
-Section 8 defines profile-aware event validation for required tag-carried
+[Profile-Aware Event Validation](#spec-profile-aware-event-validation) defines profile-aware event validation for required tag-carried
 references.
 
 ### 5.6 State Effect
@@ -370,6 +373,9 @@ If `privacy` is `encrypted`, the profile specification identifies the
 applicable encryption or private-message companion specification. A profile
 contract alone is not sufficient to define encryption behavior.
 
+<a name="spec-contract-composition"></a>
+<a name="6-contract-composition"></a>
+
 ## 6. Contract Composition
 
 A contract set is a selected validation context containing independent
@@ -392,7 +398,7 @@ Use this procedure for event `object_type` links and non-null reference targets:
 
 A missing dependency, incompatible version, or absent target makes contract-set
 validation fail. This does not change an event's validity under the core.
-An object's `state_event_type` is always a same-contract link (section 4.2).
+An object's `state_event_type` is always a same-contract link ([Object State Declaration](#spec-object-state-declaration)).
 
 ## 7. Fixtures
 
@@ -478,6 +484,9 @@ and `expected.reason` identifies the failed profile-aware validation rule. If
 the selected validation context is one contract, `expected.profile_contract_valid`
 is `true`. If the selected validation context is a contract set,
 `expected.profile_contract_set_valid` is `true`.
+
+<a name="spec-profile-aware-event-validation"></a>
+<a name="8-profile-aware-event-validation"></a>
 
 ## 8. Profile-Aware Event Validation
 

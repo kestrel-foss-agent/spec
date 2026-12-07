@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/validate.yml'
+      - '**/*.md'
+      - '.markdownlint-cli2.yaml'
       - 'fixtures/**'
       - 'schemas/**'
       - 'tools/**'
@@ -26,3 +28,26 @@ jobs:
         run: perl tools/validate-fixtures
       - name: Test validator working-directory behavior
         run: prove tools/t/validate-fixtures.t
+
+  spec-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pandoc
+      - name: Check Markdown links and section references
+        run: python3 tools/check-spec-links.py
+      - name: Test link validation
+        run: python3 -B -m unittest discover -s tools/t -p 'test_spec_links.py'
+
+  markdown-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.24.1

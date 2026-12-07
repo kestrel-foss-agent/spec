@@ -4,7 +4,7 @@
 
 This working draft defines the Overnet core protocol and platform architecture.
 Conformance language and the distinction between normative requirements and
-informative guidance are defined in §2.
+informative guidance are defined in [Conformance Language and Document Conventions](#spec-conformance-language-and-document-conventions).
 
 ## Companion Specifications
 
@@ -22,6 +22,9 @@ The following companion specifications are especially relevant to the current dr
 Companion specifications MAY define additional normative requirements for adapters, application profiles, storage or replication profiles, registries, and operational guidance.
 
 ## 1. Introduction
+
+<a name="spec-overview"></a>
+<a name="11-overview"></a>
 
 ### 1.1 Overview
 
@@ -50,13 +53,16 @@ execution, storage and replication, registries, and operational guidance.
 The core does not prescribe a single operator, implementation, storage backend,
 or deployment model, or require every optional profile and adapter. It does not
 specify user interfaces except where needed for security or interoperability.
-Its Nostr event and transport foundation is defined in §4.1 and §4.4.
+Its Nostr event and transport foundation is defined in [Architectural Model](#spec-architectural-model) and [Relationship to Nostr](#spec-relationship-to-nostr).
 
 Companion specifications SHOULD reuse existing Nostr NIPs where their semantics
 fit the required behavior. Overnet-specific semantics SHOULD be defined only
 when existing NIPs are insufficient, misleading, or incompatible with required
 Overnet invariants. A companion that does not reuse a relevant NIP SHOULD
 explain why.
+
+<a name="spec-conformance-language-and-document-conventions"></a>
+<a name="2-conformance-language-and-document-conventions"></a>
 
 ## 2. Conformance Language and Document Conventions
 
@@ -77,6 +83,9 @@ The following sections are informative unless they explicitly state normative re
 - appendices titled as rationale, considerations, or change history
 
 Examples, explanations, and rationale are informative unless they are explicitly marked as requirements.
+
+<a name="spec-data-type-and-encoding-conventions"></a>
+<a name="23-data-type-and-encoding-conventions"></a>
 
 ### 2.3 Data Type and Encoding Conventions
 
@@ -225,6 +234,9 @@ Capabilities allow clients, relays, and adapters to determine what features are 
 
 A capability does not by itself grant authorization. Capability support and permission to perform an action are separate concerns.
 
+<a name="spec-profile"></a>
+<a name="326-profile"></a>
+
 #### 3.2.6 Profile
 
 A profile is a named application specification that defines a set of constraints, extensions, behaviors, mappings, or conformance requirements refining the Overnet core for a particular use case or interoperability target.
@@ -293,7 +305,7 @@ An adapter-compliant implementation is an implementation that satisfies the mand
 
 A supported capability is a capability that an implementation advertises and implements according to this specification or according to the relevant registered extension or profile.
 
-Its advertisement is subject to §11.2.
+Its advertisement is subject to [Capability Discovery](#spec-capability-discovery).
 
 #### 3.3.5 Supported Profile
 
@@ -316,6 +328,9 @@ Adapted data is data that originates outside native Overnet semantics and is exp
 Adapted data must retain provenance sufficient to distinguish it from native Overnet data and to communicate any relevant translation limitations.
 
 ## 4. Architecture Overview
+
+<a name="spec-architectural-model"></a>
+<a name="41-architectural-model"></a>
 
 ### 4.1 Architectural Model
 
@@ -351,9 +366,12 @@ The relay trust boundary is where validation, policy enforcement, storage policy
 
 The adapter trust boundary is where external identities, permissions, objects,
 and events are mapped into Overnet semantics. Its fidelity and provenance
-requirements are defined in §4.6 and §6.3.3.
+requirements are defined in [Adapter Fidelity Principles](#spec-adapter-fidelity-principles) and [Provenance](#spec-required-fields-provenance).
 
 When an applicable companion specification defines end-to-end encrypted content, plaintext trust is limited to the authorized endpoints that hold the required decryption keys. Relays, generic transport services, and ordinary storage nodes MUST be treated as opaque ciphertext carriers unless the applicable companion specification explicitly defines a trusted-decryption role.
+
+<a name="spec-relationship-to-nostr"></a>
+<a name="44-relationship-to-nostr"></a>
 
 ### 4.4 Relationship to Nostr
 
@@ -388,6 +406,9 @@ Bi-directionality is not required when a reverse mapping would be misleading, un
 
 If a companion adapter specification intentionally defines only one direction, or only a partial reverse mapping, it SHOULD say so explicitly and identify the omitted direction or class of operations.
 
+<a name="spec-adapter-fidelity-principles"></a>
+<a name="46-adapter-fidelity-principles"></a>
+
 ### 4.6 Adapter Fidelity Principles
 
 Adapters are required to preserve source-system semantics as faithfully as possible.
@@ -400,13 +421,16 @@ In particular:
 - an adapter MUST NOT represent a network-scoped concept as object-scoped, channel-scoped, user-scoped, or session-scoped unless the companion specification explicitly documents that transformation and its consequences
 - an adapter MUST NOT overstate identity stability, object stability, authorship, authorization, or capability beyond what the source system actually provides
 - an observed external action MUST be distinguishable from native Overnet authority unless a companion specification explicitly defines equivalent authority semantics
-- adapted data presented as carrying authoritative external identity, authorship, or authority MUST be distinguishable from adapted data whose external attribution is unverified or forged, as defined by the provenance verification model in §7.9
+- adapted data presented as carrying authoritative external identity, authorship, or authority MUST be distinguishable from adapted data whose external attribution is unverified or forged, as defined by the provenance verification model in [Adapter Provenance Verification](#spec-adapter-provenance-verification)
 - lossy, synthetic, delayed, partial, inferred, or policy-shaped mappings MUST be disclosed through provenance, limitations, companion specification text, or a combination of those mechanisms
 - derived views, convenience projections, or implementation-local aggregations MUST NOT be treated as the canonical meaning of adapted data unless the companion specification explicitly defines them as such
 
 When a source-system concept does not cleanly fit an existing generic Overnet vocabulary, a companion specification SHOULD prefer a source-specific object or event type rather than forcing the concept into a generic shape that distorts its meaning.
 
 ## 5. Core Design Principles
+
+<a name="spec-minimal-stable-core"></a>
+<a name="51-minimal-stable-core"></a>
 
 ### 5.1 Minimal Stable Core
 
@@ -427,16 +451,19 @@ Events are primary. Objects are stable semantic resources whose state is derived
 ### 5.5 Explicit Provenance
 
 Provenance distinguishes native from adapted data and records translation
-limitations. The required fields are defined in §6.3.3.
+limitations. The required fields are defined in [Provenance](#spec-required-fields-provenance).
 
 ### 5.6 Honest Capability Exposure
 
 Capability advertisements describe support available in the current context,
-under the discovery requirements in §11.2.
+under the discovery requirements in [Capability Discovery](#spec-capability-discovery).
 
 ### 5.7 Extensibility Through Profiles and Capabilities
 
 The core SHOULD enable future growth through profiles, capabilities, namespaces, and versioned companion specifications rather than by expanding the core unnecessarily.
+
+<a name="spec-operator-choice"></a>
+<a name="58-operator-choice"></a>
 
 ### 5.8 Operator Choice
 
@@ -458,6 +485,9 @@ The core does not require all Overnet data to be end-to-end encrypted. Public an
 
 A core-compliant implementation MUST NOT assume that relays, generic queries, derived-object reads, moderation systems, adapters, or other intermediaries can inspect or derive encrypted payload contents unless an applicable companion specification explicitly defines such access as part of the trusted model.
 
+<a name="spec-core-object-and-event-model"></a>
+<a name="6-core-object-and-event-model"></a>
+
 ## 6. Core Object and Event Model
 
 ### 6.1 Overview
@@ -465,6 +495,9 @@ A core-compliant implementation MUST NOT assume that relays, generic queries, de
 Overnet core state is represented through events and derived objects.
 
 An event is the canonical signed unit carried over Nostr. An object is a stable semantic resource identified independently from any single event. Current object state is derived from one or more related events.
+
+<a name="spec-canonical-event-representation"></a>
+<a name="62-canonical-event-representation"></a>
 
 ### 6.2 Canonical Event Representation
 
@@ -486,11 +519,17 @@ Overnet defines three Nostr event kinds:
 
 These kind numbers are working values subject to change before registration with the Nostr kind registry.
 
-The content of an Overnet core event MUST be a JSON string conforming to the content schema defined in §6.3.
+The content of an Overnet core event MUST be a JSON string conforming to the content schema defined in [Required Fields](#spec-required-fields).
+
+<a name="spec-required-fields"></a>
+<a name="63-required-fields"></a>
 
 ### 6.3 Required Fields
 
 Overnet core events carry required fields in two locations: Nostr tags and the JSON content body. Tags are used for fields that relays need to filter on. Content is used for structured data that is only needed after retrieval.
+
+<a name="spec-required-nostr-tags"></a>
+<a name="631-required-nostr-tags"></a>
 
 #### 6.3.1 Required Nostr Tags
 
@@ -556,13 +595,16 @@ The Nostr event `content` field MUST be a JSON string that decodes to an object 
 }
 ```
 
-The `provenance` field is REQUIRED on all Overnet core events. Its structure is defined in §6.3.3.
+The `provenance` field is REQUIRED on all Overnet core events. Its structure is defined in [Provenance](#spec-required-fields-provenance).
 
 The `body` field is REQUIRED. It MUST be a JSON object.
 
 The `body` field contains profile-defined payload data. The core does not define the structure of `body`; applicable profiles define what fields appear inside it.
 
 Core-defined fields occupy the top level of the content JSON object. Profiles MUST NOT add fields at the top level; all profile-specific data MUST go inside `body`. This separation ensures that future core fields cannot collide with profile-defined fields.
+
+<a name="spec-required-fields-provenance"></a>
+<a name="633-provenance"></a>
 
 #### 6.3.3 Provenance
 
@@ -610,6 +652,9 @@ Adapted provenance MUST also include at least one of `external_identity` or `ext
 The `external_identity` field is REQUIRED when the event is attributable to a specific external actor. It MUST contain the identity of the original author in the external system (e.g., an IRC nickname, an email address).
 
 The `external_scope` field is REQUIRED when the adapted data is an aggregate or derived view that is not attributable to one specific external actor. It MUST identify the external scope over which the adapted view was derived (e.g., `"channel_membership"`, `"mailing_list_thread"`).
+
+<a name="spec-core-limitation-identifiers"></a>
+<a name="634-core-limitation-identifiers"></a>
 
 #### 6.3.4 Core Limitation Identifiers
 
@@ -716,7 +761,7 @@ In this example:
 In this example:
 
 - `kind` is 37800 (Overnet State). The relay keeps only the latest event per pubkey + `d` tag.
-- The `d` tag is set to the object identifier, as required by §6.2 for kind 37800.
+- The `d` tag is set to the object identifier, as required by [Canonical Event Representation](#spec-canonical-event-representation) for kind 37800.
 - Publishing a new event with the same `kind`, `pubkey`, and `d` tag replaces this one on any NIP-01 relay.
 
 *Example 4. An Overnet Removal event (kind 7801):*
@@ -853,6 +898,9 @@ The core defines baseline semantics for revision, supersession, and replacement 
 
 An implementation MUST be able to determine when one event revises, supersedes, or replaces the effect of another event according to core rules and any applicable profile rules.
 
+<a name="spec-removal-and-tombstones"></a>
+<a name="613-removal-and-tombstones"></a>
+
 ### 6.13 Removal and Tombstones
 
 The core defines protocol-level removal semantics through tombstone or equivalent removal events.
@@ -877,7 +925,7 @@ When a delegated removal is evaluated, the referenced delegation event MUST be a
 The referenced delegation event MUST:
 
 - be a valid Nostr event whose `id` matches its content and whose signature verifies against its `pubkey`
-- be a valid baseline core delegation event as defined in §6.14, in particular using `kind` `7800` and native provenance
+- be a valid baseline core delegation event as defined in [Delegation Events](#spec-delegation-events), in particular using `kind` `7800` and native provenance
 - be an Overnet event with `overnet_et` value `"core.delegation"`
 - have the same `overnet_ot` and `overnet_oid` values as both the removal event and its verified target event
 - have a `body.action` value of `"remove"`
@@ -902,6 +950,9 @@ pass live admission. Grants without `expires_at` have no time-based cutoff.
 
 If a kind `7801` removal does not use delegation, it MUST NOT include an `overnet_delegate` tag.
 
+<a name="spec-delegation-events"></a>
+<a name="614-delegation-events"></a>
+
 ### 6.14 Delegation Events
 
 The core defines a baseline delegation mechanism for delegated removals.
@@ -924,9 +975,12 @@ The baseline core defines exactly one delegation action:
 
 The baseline core does not define delegation revocation. Profiles or later core revisions MAY define explicit revocation behavior.
 
+<a name="spec-adapter-authority-records"></a>
+<a name="615-adapter-authority-records"></a>
+
 ### 6.15 Adapter Authority Records
 
-The core defines a baseline object for binding an external adapter origin to the Nostr public keys authoritative for adapting that origin. This object is the resolution mechanism referenced by the adapted-authorization rule in §7.2 and the provenance verification model in §7.9.
+The core defines a baseline object for binding an external adapter origin to the Nostr public keys authoritative for adapting that origin. This object is the resolution mechanism referenced by the adapted-authorization rule in [Authentication and Baseline Authorization](#spec-authentication-and-baseline-authorization) and the provenance verification model in [Adapter Provenance Verification](#spec-adapter-provenance-verification).
 
 An adapter authority record is an Overnet State event with `kind` `37800` and `overnet_et` and `overnet_ot` values `"core.adapter_authority"`.
 
@@ -966,7 +1020,7 @@ When `body.origin_match` is `"exact"` or absent, the record applies only to adap
 
 When `body.origin_match` is `"prefix"`, the record applies to adapted events whose `provenance.origin` equals `body.origin` or begins with `body.origin` followed by a scope separator. The scope separator for an origin space is defined by the applicable adapter specification; a companion specification that permits prefix authority MUST define the separator so that prefix matching cannot span an unintended origin boundary.
 
-Signing an adapter authority record asserts only that the signer claims the listed pubkeys are authoritative for the origin. The record carries authority for a consumer only when that consumer trusts the signer as a trust anchor for the scope, as defined in §7.9. The core defines no mandatory global registry of authority records and no privileged authority-record signer.
+Signing an adapter authority record asserts only that the signer claims the listed pubkeys are authoritative for the origin. The record carries authority for a consumer only when that consumer trusts the signer as a trust anchor for the scope, as defined in [Adapter Provenance Verification](#spec-adapter-provenance-verification). The core defines no mandatory global registry of authority records and no privileged authority-record signer.
 
 Adapter provenance authority is distinct from registration and hosting
 authority for named native objects. The optional
@@ -976,11 +1030,17 @@ hosting assignment, or grant of application moderator rights.
 
 
 
+<a name="spec-identity-model"></a>
+<a name="71-identity-model"></a>
+
 ### 7.1 Identity Model
 
 Nostr public keys are the baseline identity form in the Overnet core.
 
 The core also allows adapted or mapped external identities through adapters, provided that such mappings carry provenance and obey the relevant adapter and profile rules.
+
+<a name="spec-authentication-and-baseline-authorization"></a>
+<a name="72-authentication-and-baseline-authorization"></a>
 
 ### 7.2 Authentication and Baseline Authorization
 
@@ -992,7 +1052,7 @@ The baseline authorization model is conservative. Unless an applicable profile o
 
 For adapted data, a revision or removal is authorized only when it is issued by the same adapter `pubkey` that authored the adapted target event, unless an applicable companion specification defines a different rule.
 
-The baseline continuity rule above governs authorization between two events with the same adapter pubkey, but it does not by itself establish whether a given pubkey is the legitimate adapter for an external origin. That question is answered by the adapter authority records defined in §6.15, evaluated through the provenance verification model in §7.9.
+The baseline continuity rule above governs authorization between two events with the same adapter pubkey, but it does not by itself establish whether a given pubkey is the legitimate adapter for an external origin. That question is answered by the adapter authority records defined in [Adapter Authority Records](#spec-adapter-authority-records), evaluated through the provenance verification model in [Adapter Provenance Verification](#spec-adapter-provenance-verification).
 
 Moderator, administrative, or delegated override authority is not part of the baseline core authorization model. Implementations MUST NOT assume such override authority unless it is explicitly defined by the core or by an applicable companion specification.
 
@@ -1020,11 +1080,14 @@ The core requires baseline replay protection for authenticated operations.
 
 At minimum, implementations MUST prevent trivial replay of identical operations where replay would violate protocol semantics, authorization semantics, or relay policy.
 
+<a name="spec-trust-relationships"></a>
+<a name="77-trust-relationships"></a>
+
 ### 7.7 Trust Relationships
 
 A relay validates and serves Overnet data, but relay acceptance alone does not imply that all semantic claims carried by an event are true.
 
-Adapted data carries additional trust boundaries. An implementation MUST make clear whether data is native or adapted and MUST preserve provenance sufficient for clients to evaluate trust. The provenance verification model in §7.9 defines how a consumer evaluates whether the signing identity of an adapted event is authoritative for the external origin it claims.
+Adapted data carries additional trust boundaries. An implementation MUST make clear whether data is native or adapted and MUST preserve provenance sufficient for clients to evaluate trust. The provenance verification model in [Adapter Provenance Verification](#spec-adapter-provenance-verification) defines how a consumer evaluates whether the signing identity of an adapted event is authoritative for the external origin it claims.
 
 ### 7.8 Threat Model
 
@@ -1032,25 +1095,31 @@ Implementations SHOULD assume the possibility of forged external mappings, repla
 
 The core security and privacy requirements are defined later in this document.
 
+<a name="spec-adapter-provenance-verification"></a>
+<a name="79-adapter-provenance-verification"></a>
+
 ### 7.9 Adapter Provenance Verification
 
-Provenance in an adapted event is self-asserted. Any identity may sign an event that claims any external protocol, origin, and external identity. A relay that accepts an event validates its Nostr signature, structure, and local policy, but relay acceptance does not establish that the signing identity is authoritative for the external origin the event claims (§7.7). Overnet does not close this gap by restricting who may publish, because permissionless publication is a core design objective (§1.1, §5.1, §5.8). Instead, the core defines a consumer-side verification boundary at which forged external attribution becomes detectable and non-authoritative, without preventing the event from being carried.
+Provenance in an adapted event is self-asserted. Any identity may sign an event that claims any external protocol, origin, and external identity. A relay that accepts an event validates its Nostr signature, structure, and local policy, but relay acceptance does not establish that the signing identity is authoritative for the external origin the event claims ([Trust Relationships](#spec-trust-relationships)). Overnet does not close this gap by restricting who may publish, because permissionless publication is a core design objective ([Overview](#spec-overview), [Minimal Stable Core](#spec-minimal-stable-core), [Operator Choice](#spec-operator-choice)). Instead, the core defines a consumer-side verification boundary at which forged external attribution becomes detectable and non-authoritative, without preventing the event from being carried.
 
 #### 7.9.1 Trust Anchors
 
-A consumer maintains a set of trust anchors. A trust anchor designates a signing identity that the consumer trusts to assert adapter authority records (§6.15) for a stated protocol and origin scope.
+A consumer maintains a set of trust anchors. A trust anchor designates a signing identity that the consumer trusts to assert adapter authority records ([Adapter Authority Records](#spec-adapter-authority-records)) for a stated protocol and origin scope.
 
-Trust anchors MUST be established by explicit consumer configuration or operator policy. The core does not define a mandatory global registry and does not privilege any signer; which anchors a consumer trusts is a local decision, consistent with operator choice (§5.8).
+Trust anchors MUST be established by explicit consumer configuration or operator policy. The core does not define a mandatory global registry and does not privilege any signer; which anchors a consumer trusts is a local decision, consistent with operator choice ([Operator Choice](#spec-operator-choice)).
 
 A companion specification or profile MAY define mechanisms for discovering or distributing authority records, but the decision to trust an anchor remains with the consumer. A consumer MAY adopt a trust-on-first-use policy, but such a policy is weaker: absent an anchored record, an unfamiliar signing identity yields the `unverified` outcome below rather than `forged`.
 
 An authority record is a *trusted authority record* for a consumer when it is anchored directly by that consumer, or when it is signed by an identity the consumer has anchored as permitted to assert authority records for the relevant scope. The baseline core does not define transitive anchor chains; a profile MAY define them.
 
+<a name="spec-the-verification-operation"></a>
+<a name="792-the-verification-operation"></a>
+
 #### 7.9.2 The Verification Operation
 
 Provenance verification takes an adapted event and the consumer's trusted authority records and produces exactly one outcome.
 
-An authority record is *applicable* to an adapted event when it is a trusted authority record, its `body.protocol` equals the event's `provenance.protocol`, and its origin selector matches the event's `provenance.origin` under the matching rule in §6.15. An applicable record is *in effect* at the event's `created_at` when it is well-formed and within any `not_before`/`not_after` window it declares.
+An authority record is *applicable* to an adapted event when it is a trusted authority record, its `body.protocol` equals the event's `provenance.protocol`, and its origin selector matches the event's `provenance.origin` under the matching rule in [Adapter Authority Records](#spec-adapter-authority-records). An applicable record is *in effect* at the event's `created_at` when it is well-formed and within any `not_before`/`not_after` window it declares.
 
 The outcome is determined as follows:
 
@@ -1061,16 +1130,19 @@ The outcome is determined as follows:
 | `unverified` | No applicable authority record is known. Authority is neither confirmed nor refuted. |
 | `unresolvable` | An applicable authority record exists but no safe determination can be made — for example the applicable record is malformed, is outside its validity window, or in-effect applicable records conflict in a way the consumer's policy cannot reconcile. |
 
-Verification applies to adapted data. Native Overnet data (`provenance.type` value `"native"`) is not subject to this operation; its authority is governed by the baseline identity and authorization model (§7.1, §7.2).
+Verification applies to adapted data. Native Overnet data (`provenance.type` value `"native"`) is not subject to this operation; its authority is governed by the baseline identity and authorization model ([Identity Model](#spec-identity-model), [Authentication and Baseline Authorization](#spec-authentication-and-baseline-authorization)).
 
 The `forged` outcome is positive evidence that the signing identity is not authoritative for the origin it claims. The `unverified` outcome is the permissionless default and MUST NOT be reported as `forged`: it means the consumer holds no applicable anchor, not that misattribution was detected.
+
+<a name="spec-consumer-conformance-obligations"></a>
+<a name="793-consumer-conformance-obligations"></a>
 
 #### 7.9.3 Consumer Conformance Obligations
 
 A consumer that renders or acts on adapted data:
 
 - MUST NOT present adapted data as carrying authoritative external identity, authorship, or authority unless verification yields `authoritative`
-- MUST be able to distinguish the four outcomes in §7.9.2 wherever that distinction affects presentation, authorization, or trust
+- MUST be able to distinguish the four outcomes in [The Verification Operation](#spec-the-verification-operation) wherever that distinction affects presentation, authorization, or trust
 - MUST NOT present an event whose outcome is `forged` as authoritative external attribution, and SHOULD surface, quarantine, or reject it as a provenance violation according to policy
 - MAY present `unverified` adapted data, but MUST NOT represent it as verified or authoritative external attribution
 - MUST treat `unresolvable` as not authoritative
@@ -1083,7 +1155,7 @@ These obligations constrain how a consumer *presents and trusts* adapted data. T
 
 ### 8.1 Discovery
 
-Capability discovery follows §11.2.
+Capability discovery follows [Capability Discovery](#spec-capability-discovery).
 
 Capability discovery alone does not establish ownership of a name or authority
 to host a named object. Implementations selecting the optional
@@ -1100,7 +1172,7 @@ Where a session or challenge step is used, the implementation MUST bind it to th
 ### 8.3 Publish Operations
 
 Clients publish Overnet core events to relays. Relay acceptance is governed
-by the validation requirements in §9.3.
+by the validation requirements in [Validation and Verification](#spec-validation-and-verification).
 
 ### 8.4 Query Operations
 
@@ -1165,8 +1237,11 @@ The [Overnet Relay Specification](relay.md) defines the first concrete companion
 
 ### 9.2 Capability Advertisement
 
-Relay capability advertisements follow §11.2, including when details are
+Relay capability advertisements follow [Capability Discovery](#spec-capability-discovery), including when details are
 withheld from the current client.
+
+<a name="spec-validation-and-verification"></a>
+<a name="93-validation-and-verification"></a>
 
 ### 9.3 Validation and Verification
 
@@ -1262,8 +1337,11 @@ This section defines the mechanisms by which the Overnet core can be extended wi
 
 A capability is a named unit of optional or additional supported behavior.
 
-Its advertisement follows §11.2; support does not itself grant permission
+Its advertisement follows [Capability Discovery](#spec-capability-discovery); support does not itself grant permission
 to perform an action.
+
+<a name="spec-capability-discovery"></a>
+<a name="112-capability-discovery"></a>
 
 ### 11.2 Capability Discovery
 
@@ -1362,15 +1440,15 @@ An implementation MUST distinguish authentication from authorization and MUST NO
 
 ### 13.3 Provenance and Integrity Requirements
 
-Provenance disclosure follows §6.3.3 and §6.3.4. Consumers rendering or acting
-on adapted data are subject to §7.9.3: external attribution is authoritative
+Provenance disclosure follows [Provenance](#spec-required-fields-provenance) and [Core Limitation Identifiers](#spec-core-limitation-identifiers). Consumers rendering or acting
+on adapted data are subject to [Consumer Conformance Obligations](#spec-consumer-conformance-obligations): external attribution is authoritative
 only when provenance verification establishes it.
 
 ### 13.4 Privacy Considerations
 
 Implementations SHOULD minimize unnecessary exposure of identity, mapping, capability, and policy information.
 
-Capability disclosure follows §11.2.
+Capability disclosure follows [Capability Discovery](#spec-capability-discovery).
 
 When an implementation claims support for an end-to-end encrypted companion specification, only authorized endpoints MAY access the protected plaintext for that specification.
 
@@ -1396,7 +1474,7 @@ Such controls SHOULD be represented through defined outcome or error semantics r
 
 A core-compliant client MUST satisfy all mandatory client requirements in this specification.
 
-A core-compliant client that renders or acts on adapted data MUST satisfy the consumer conformance obligations for provenance verification in §7.9.3.
+A core-compliant client that renders or acts on adapted data MUST satisfy the consumer conformance obligations for provenance verification in [Consumer Conformance Obligations](#spec-consumer-conformance-obligations).
 
 Support for optional capabilities or profiles is not implied unless explicitly claimed.
 
@@ -1420,6 +1498,9 @@ Conformance requirements in the core SHOULD be written so that they can be verif
 
 An implementation MUST NOT claim conformance on the basis of partial or approximate support for mandatory behavior.
 
+<a name="spec-open-issues-and-future-work"></a>
+<a name="15-open-issues-and-future-work"></a>
+
 ## 15. Open Issues and Future Work
 
 This section is informative.
@@ -1430,7 +1511,7 @@ The following topics remain intentionally open or are expected to be completed b
 - subscription resume and continuation rules
 - additional application bindings and deployment validation of the shared authentication exchange in [auth.md](auth.md)
 - stronger identity continuity, rotation, and revocation mechanisms
-- standard discovery and distribution mechanisms for adapter authority records (§6.15), including how consumers obtain candidate records before deciding whether to anchor them
+- standard discovery and distribution mechanisms for adapter authority records ([Adapter Authority Records](#spec-adapter-authority-records)), including how consumers obtain candidate records before deciding whether to anchor them
 - governance conventions for delegated or transitive trust anchors and for reconciling competing authority records for the same origin
 - concrete reference conventions for revision and supersession beyond the specified removal relationship
 - additional adapter specifications for email and GitLab-like systems beyond the existing IRC companion

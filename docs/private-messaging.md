@@ -127,6 +127,9 @@ In the trusted-decrypted form, the candidate object MUST also include:
 
 This form is appropriate only when the program or runtime component is intentionally part of the plaintext trust boundary.
 
+<a name="spec-opaque-endpoint-blind-candidate-form"></a>
+<a name="442-opaque-endpoint-blind-candidate-form"></a>
+
 #### 4.4.2 Opaque Endpoint-Blind Candidate Form
 
 In the opaque endpoint-blind form, the candidate object MUST omit `transport.decrypted_rumor`.
@@ -157,6 +160,9 @@ The accepted runtime notification or stored-item shape MAY additionally expose:
 
 The program services specification MAY define additional runtime-visible convenience fields derived from the decrypted payload when the runtime has access to that payload.
 
+<a name="spec-decrypted-payload-format"></a>
+<a name="5-decrypted-payload-format"></a>
+
 ## 5. Decrypted Payload Format
 
 ### 5.1 Overview
@@ -180,7 +186,7 @@ The decrypted rumor `content` MUST be a UTF-8 JSON object with the following str
 
 ### 5.2 Required Payload Fields
 
-The decrypted JSON object MUST satisfy core section 2.3, including duplicate-member rejection, and MUST include:
+The decrypted JSON object MUST satisfy [Data Type and Encoding Conventions](core.md#spec-data-type-and-encoding-conventions), including duplicate-member rejection, and MUST include:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -257,7 +263,7 @@ An implementation claiming support for relay-carried private IRC direct messagin
 - an IRC non-channel `PRIVMSG` carried across relays as a private direct message MUST use `private_type` value `chat.dm_message`
 - an IRC non-channel `NOTICE` carried across relays as a private direct message MUST use `private_type` value `chat.dm_notice`
 - the decrypted payload `object_type` MUST be `chat.dm`
-- the decrypted payload `object_id` MUST be `irc:<network>:dm:<target_nick>`, with `<target_nick>` RFC1459-folded under IRC section 13.1.3
+- the decrypted payload `object_id` MUST be `irc:<network>:dm:<target_nick>`, with `<target_nick>` RFC1459-folded under [RFC1459-Style Comparison Baseline](adapters/irc.md#spec-rfc1459-style-comparison-baseline)
 - the decrypted payload `provenance` MUST follow the IRC adapter provenance rules
 
 This binding does not require a local-only IRC server implementation to use relay-carried encrypted transport for direct messages that never leave the local trust boundary.
@@ -268,7 +274,7 @@ An implementation MAY also support an endpoint-blind IRC private-message profile
 
 When an implementation uses that endpoint-blind IRC profile:
 
-- the runtime-visible candidate MUST use the opaque endpoint-blind form defined in section 4.4.2
+- the runtime-visible candidate MUST use the opaque endpoint-blind form defined in [Opaque Endpoint-Blind Candidate Form](#spec-opaque-endpoint-blind-candidate-form)
 - `private_type` MUST still be `chat.dm_message` for IRC `PRIVMSG` and `chat.dm_notice` for IRC `NOTICE`
 - `object_type` MUST still be `chat.dm`
 - `object_id` MUST still be `irc:<network>:dm:<target_nick>`
@@ -283,13 +289,13 @@ An implementation claiming support for this specification MUST, at minimum:
 - use `NIP-17` for relay-carried one-to-one private direct messages
 - represent the logical message as a kind `14` rumor and relay-visible kind `1059` gift wraps
 - include exactly one rumor `p` tag for the intended recipient
-- use the decrypted JSON payload structure defined in section 5
+- use the decrypted JSON payload structure defined in [Decrypted Payload Format](#spec-decrypted-payload-format)
 - use `private_type` value `chat.dm_message` or `chat.dm_notice`
 - use `object_type` value `chat.dm`
 - preserve Overnet provenance in the decrypted payload
 - avoid publishing the plaintext direct-message body as an ordinary public Overnet core event when the intent is a relay-carried private direct message
 
-If an implementation claims support for the opaque endpoint-blind runtime form defined in section 4.4.2, it MUST also:
+If an implementation claims support for the opaque endpoint-blind runtime form defined in [Opaque Endpoint-Blind Candidate Form](#spec-opaque-endpoint-blind-candidate-form), it MUST also:
 
 - accept `private_type`, `object_type`, and `object_id` as the logical metadata for that wrapped message without requiring `decrypted_rumor`
 - preserve the relay-visible kind `1059` transport object

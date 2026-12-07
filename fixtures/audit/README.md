@@ -38,25 +38,25 @@ common object, and have the necessary permissions and available evidence.
 
 | Audit finding | Correction and vector | Normative document |
 |---|---|---|
-| 1 | [Target/removal/grant scope](01-removal-scope.json) | [Core §6.13](../../docs/core.md#613-removal-and-tombstones) |
-| 2 | [Live expiry and trusted replay](02-grant-expiry.json) | [Auth §9.7](../../docs/auth.md#97-delegated-action-verification), Core §6.13 |
-| 3 | [Native caller and administration](03-native-caller.json) | [Auth §10.1.1](../../docs/auth.md#1011-caller-identity-and-administration) |
-| 4 | [Causal ordering with eligible-event selection](04-authoritative-order.json) | [IRC §11.4](../../docs/adapters/irc.md#114-authoritative-source-and-derived-state) |
-| 5 | [Independent topic and presence storage](05-presence-storage.json) | [IRC §8.10](../../docs/adapters/irc.md#810-derived-channel-presence-state) |
-| 6 | [IRC serialization](06-irc-serialization.json) | [IRC §13.3](../../docs/adapters/irc.md#133-outbound-presentation-baseline) |
-| 7 | [Author-scoped state and exact removals](07-object-read.json) | [Relay §11](../../docs/relay.md#11-derived-object-reads) |
-| 8 | [Distinct authority identifiers](08-authority-identifiers.json) | [Core §6.15](../../docs/core.md#615-adapter-authority-records) |
-| 9 | [Canonical IRC IDs and folded delivery](09-irc-folding.json) | [IRC §7](../../docs/adapters/irc.md#72-channel-object), §13.3 |
-| 10 | [Duplicate JSON members](10-json-members.json) | [Core §2.3](../../docs/core.md#23-data-type-and-encoding-conventions) |
-| 11 | [Exact dynamic group IDs](11-group-identifiers.json) | [IRC §11.3](../../docs/adapters/irc.md#113-channel-to-group-binding) |
-| 12 | [Reference shape and multiplicity](12-profile-references.json) | [Profile contracts §8](../../docs/profile-contracts.md#8-profile-aware-event-validation) |
-| 13 | [Browser v1 provisioning boundary](13-browser-naming.json) | [User agent §2.1](../../docs/user-agent.md#21-named-channel-provisioning-in-version-1) |
+| 1 | [Target/removal/grant scope](01-removal-scope.json) | [Removal and Tombstones](../../docs/core.md#spec-removal-and-tombstones) |
+| 2 | [Live expiry and trusted replay](02-grant-expiry.json) | [Delegated Action Verification](../../docs/auth.md#spec-delegated-action-verification), [Removal and Tombstones](../../docs/core.md#spec-removal-and-tombstones) |
+| 3 | [Native caller and administration](03-native-caller.json) | [Caller Identity and Administration](../../docs/auth.md#spec-caller-identity-and-administration) |
+| 4 | [Causal ordering with eligible-event selection](04-authoritative-order.json) | [Authoritative Source and Derived State](../../docs/adapters/irc.md#spec-authoritative-source-and-derived-state) |
+| 5 | [Independent topic and presence storage](05-presence-storage.json) | [Derived Channel Presence State](../../docs/adapters/irc.md#spec-derived-channel-presence-state) |
+| 6 | [IRC serialization](06-irc-serialization.json) | [Outbound Presentation Baseline](../../docs/adapters/irc.md#spec-outbound-presentation-baseline) |
+| 7 | [Author-scoped state and exact removals](07-object-read.json) | [Derived Object Reads](../../docs/relay.md#spec-derived-object-reads) |
+| 8 | [Distinct authority identifiers](08-authority-identifiers.json) | [Adapter Authority Records](../../docs/core.md#spec-adapter-authority-records) |
+| 9 | [Canonical IRC IDs and folded delivery](09-irc-folding.json) | [Channel Object](../../docs/adapters/irc.md#spec-channel-object), [Outbound Presentation Baseline](../../docs/adapters/irc.md#spec-outbound-presentation-baseline) |
+| 10 | [Duplicate JSON members](10-json-members.json) | [Data Type and Encoding Conventions](../../docs/core.md#spec-data-type-and-encoding-conventions) |
+| 11 | [Exact dynamic group IDs](11-group-identifiers.json) | [Channel-to-Group Binding](../../docs/adapters/irc.md#spec-channel-to-group-binding) |
+| 12 | [Reference shape and multiplicity](12-profile-references.json) | [Profile-Aware Event Validation](../../docs/profile-contracts.md#spec-profile-aware-event-validation) |
+| 13 | [Browser v1 provisioning boundary](13-browser-naming.json) | [Named-Channel Provisioning in Version 1](../../docs/user-agent.md#spec-named-channel-provisioning-in-version-1) |
 | 14 | [Network regex escaping](14-network-pattern.json) | [IRC contract fixture](../profile-contracts/valid-irc-adapter-contract.json) |
-| 15 | Updated current scope and historical-status labels; no executable scenario | [Status](../../docs/status.md), [Core open issues](../../docs/core.md#15-open-issues-and-future-work) |
+| 15 | Updated current scope and historical-status labels; no executable scenario | [Status](../../docs/status.md), [Core open issues](../../docs/core.md#spec-open-issues-and-future-work) |
 
 The changed presence kind, authority identifiers, IRC identifier folding, and
 object-read `author` parameter require coordinated adoption. The
-[status document](../../docs/status.md#specification-audit-corrections-2026-09-15)
+[status document](../../docs/status.md#spec-audit-corrections)
 records the compatibility boundary. Never rewrite a signed fixture or deployed
 event and treat its old signature as valid: wire-test drivers must sign the
 constructed events anew, and deployments must publish new signed records.

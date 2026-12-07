@@ -53,7 +53,7 @@ The Overnet Program Runtime, Program Protocol, and Program Services specificatio
 
 This document is authoritative for:
 
-- the shared challenge/response and session-delegation exchange in sections 9.5–9.8
+- the shared challenge/response and session-delegation exchange in [Shared Service Challenge and Response](#spec-shared-service-challenge-and-response) through [Combined Exchange Payload](#spec-combined-exchange-payload)
 - the local authentication-agent boundary
 - the local authentication-agent trust model
 - local authentication approval and policy semantics
@@ -105,7 +105,7 @@ This document also uses the shorter term "auth agent".
 ### 4.2 Auth-Agent Client
 
 An auth-agent client is one program component that talks to the auth agent
-through the local protocol in section 10 or a binding that preserves this
+through the local protocol in [Auth-Agent Protocol](#spec-auth-agent-protocol) or a binding that preserves this
 document's authentication and approval semantics.
 
 An auth-agent client MAY be:
@@ -183,6 +183,9 @@ Examples include:
 - a program-specific namespace
 - a companion-spec-defined resource or workspace scope
 
+<a name="spec-action-type"></a>
+<a name="48-action-type"></a>
+
 ### 4.8 Action Type
 
 An action type identifies what kind of auth-agent approval is being requested.
@@ -199,7 +202,7 @@ Companion specifications MAY define narrower action types so long as they preser
 
 A session is a short-lived authorization context with the identity, caller,
 service, scope, approved action or compatible action family, and expiry
-bindings defined in section 9.2.
+bindings defined in [Session Binding](#spec-session-binding).
 
 ### 4.10 Session Artifact
 
@@ -227,7 +230,7 @@ session rules in either model. An embedded agent MUST be isolated from ordinary
 application content; loading signing code and an identity key into a requesting
 website does not satisfy this boundary.
 
-Section 10 defines the native IPC binding. The [User Agent specification](user-agent.md)
+[Auth-Agent Protocol](#spec-auth-agent-protocol) defines the native IPC binding. The [User Agent specification](user-agent.md)
 defines the browser binding. An agent hosted entirely inside an extension need
 not expose a native socket or require a helper process. Neither binding requires
 a particular implementation language, cryptographic library, or repository
@@ -295,6 +298,9 @@ An auth agent MAY expose non-secret metadata for each local identity, including:
 
 The auth agent MUST treat backend-specific secrets, unlock material, and raw private key material as agent-private.
 
+<a name="spec-identity-creation-and-import"></a>
+<a name="65-identity-creation-and-import"></a>
+
 ### 6.5 Identity Creation and Import
 
 Identity creation and import MUST take place through trusted agent controls or
@@ -311,6 +317,9 @@ MUST preserve its public identity; a local label is only display metadata.
 Creating another identity or replacing an identity's key MUST NOT inherit the
 old identity's approval policies or sessions merely because its label or local
 identifier is reused.
+
+<a name="spec-storage-and-unlocking"></a>
+<a name="66-storage-and-unlocking"></a>
 
 ### 6.6 Storage and Unlocking
 
@@ -350,17 +359,20 @@ private keys, and unlock material MUST NOT be returned through application APIs,
 logged, or automatically uploaded by the agent or binding. Backends that do not
 allow key export MUST explain their supported recovery path, if any.
 
-Restoring a key MUST validate it as an import under section 6.5. Identity restore
+Restoring a key MUST validate it as an import under [Identity Creation and Import](#spec-identity-creation-and-import). Identity restore
 MUST NOT restore pending requests, sessions, or remembered application approvals.
 A user MUST explicitly choose any replacement of an existing identity. An
 identity backup does not promise to back up application data or remotely held
 membership and nickname records.
 
+<a name="spec-persistence-and-restart"></a>
+<a name="68-persistence-and-restart"></a>
+
 ### 6.8 Persistence and Restart
 
 Identity creation and import, and changes to remembered approvals and service
 pins, MUST be saved durably before reporting success. On restart the agent MUST
-retain those saved identities and trust decisions, subject to section 6.6's
+retain those saved identities and trust decisions, subject to [Storage and Unlocking](#spec-storage-and-unlocking)'s
 unlock rules. Missing or unreadable state MUST NOT silently cause identity
 replacement, discarded pins, or broader approval.
 
@@ -375,6 +387,9 @@ Browser document lifetime and reconnection are defined by the browser binding.
 For the Perl daemon's implementation-specific configuration, see the
 [informative configuration guide](operations/perl-auth-agent.md).
 
+<a name="spec-remote-service-identity-and-trust"></a>
+<a name="7-remote-service-identity-and-trust"></a>
+
 ## 7. Remote Service Identity and Trust
 
 ### 7.1 Primary Trust Anchor
@@ -385,6 +400,9 @@ A companion specification that uses this auth model SHOULD define:
 
 - how the remote service presents one stable cryptographic identity
 - how that identity relates to locators and display names
+
+<a name="spec-provisional-locator-trust"></a>
+<a name="72-provisional-locator-trust"></a>
 
 ### 7.2 Provisional Locator Trust
 
@@ -422,6 +440,9 @@ The auth agent MUST NOT silently replace a pinned service identity merely becaus
 
 ## 8. Approval and Policy Model
 
+<a name="spec-structured-request-context"></a>
+<a name="81-structured-request-context"></a>
+
 ### 8.1 Structured Request Context
 
 An auth-agent request MUST identify these five dimensions so the agent can
@@ -430,10 +451,10 @@ evaluate and explain the requested action:
 | Dimension | Meaning |
 |---|---|
 | Local identity | The requested identity or identity-selection context |
-| Requesting program | The program or bridge identity; native caller verification follows section 10.1.1 |
-| Remote service | The cryptographic service identity or provisional locator trust context from section 7 |
+| Requesting program | The program or bridge identity; native caller verification follows [Caller Identity and Administration](#spec-caller-identity-and-administration) |
+| Remote service | The cryptographic service identity or provisional locator trust context from [Remote Service Identity and Trust](#spec-remote-service-identity-and-trust) |
 | Scope | The remote authentication context to which the request applies |
-| Action | The requested action type from section 4.8 |
+| Action | The requested action type from [Action Type](#spec-action-type) |
 
 Approval policies and sessions bind these same dimensions as specified below.
 This is shared terminology; each method defines its own request fields.
@@ -458,9 +479,12 @@ At minimum, approval UX MUST show:
 
 An auth agent SHOULD avoid exposing only raw protocol fields when a clearer explanation can be generated.
 
+<a name="spec-reusable-policy-unit"></a>
+<a name="83-reusable-policy-unit"></a>
+
 ### 8.3 Reusable Policy Unit
 
-A reusable approval policy MUST bind all five dimensions in section 8.1. It
+A reusable approval policy MUST bind all five dimensions in [Structured Request Context](#spec-structured-request-context). It
 MUST select one concrete local identity, one requesting program or bridge, one
 remote service identity or provisional exact locator trust record, one scope,
 and one action type. An implementation MAY bind policy more narrowly, but MUST
@@ -486,7 +510,7 @@ An operator MAY configure an auth agent to run in an unattended auto-approval mo
 ### 8.5 Approval Reuse
 
 The agent MAY automatically approve a request that exactly matches an existing
-reusable policy under section 8.3. If any relevant dimension differs, it MUST
+reusable policy under [Reusable Policy Unit](#spec-reusable-policy-unit). If any relevant dimension differs, it MUST
 treat the request as a new approval decision or reject it.
 
 ## 9. Session Model
@@ -497,11 +521,17 @@ The auth-agent model is session-oriented.
 
 A successful auth flow SHOULD normally result in one short-lived session or session artifact rather than one permanent reusable credential.
 
+<a name="spec-session-binding"></a>
+<a name="92-session-binding"></a>
+
 ### 9.2 Session Binding
 
 A session MUST bind the same local identity, requesting program, remote service
 or exact provisional locator, and scope dimensions as a reusable policy
-(section 8.3), together with one approved action context and one expiry.
+([Reusable Policy Unit](#spec-reusable-policy-unit)), together with one approved action context and one expiry.
+
+<a name="spec-session-renewal"></a>
+<a name="93-session-renewal"></a>
 
 ### 9.3 Session Renewal
 
@@ -520,12 +550,15 @@ The auth agent SHOULD support explicit session revocation or forgetting of cache
 
 This document does not require one universal remote revocation mechanism, because remote revocation behavior is companion-spec-specific.
 
+<a name="spec-shared-service-challenge-and-response"></a>
+<a name="95-shared-service-challenge-and-response"></a>
+
 ### 9.5 Shared Service Challenge and Response
 
 Overnet applications MAY use this exchange to authenticate a user. Delegation is
 optional and separate from authentication. A protocol binding MUST define its
 exact authentication scope and how it carries challenges and signed responses.
-Service trust remains subject to section 7; a scope string is not proof of a
+Service trust remains subject to [Remote Service Identity and Trust](#spec-remote-service-identity-and-trust); a scope string is not proof of a
 service's cryptographic identity.
 
 For this exchange:
@@ -541,6 +574,9 @@ The `relay` tag in this authentication event identifies the authentication scope
 it is not necessarily a WebSocket relay URL. Protocol bindings supply the scope
 value without changing the signed-event format.
 
+<a name="spec-session-delegation"></a>
+<a name="96-session-delegation"></a>
+
 ### 9.6 Session Delegation
 
 An authenticated user MAY authorize a separate session key to act on their
@@ -555,7 +591,7 @@ tags:
 | Tag | Value |
 |---|---|
 | `relay` | Exact URL of the authority endpoint accepting delegated actions |
-| `server` | Exact authentication scope from section 9.5 |
+| `server` | Exact authentication scope from [Shared Service Challenge and Response](#spec-shared-service-challenge-and-response) |
 | `delegate` | Delegated session pubkey |
 | `session` | Session identifier |
 | `expires_at` | Expiry as a base-10 unsigned integer Unix timestamp string |
@@ -569,6 +605,9 @@ the authenticated pubkey, authority URL, scope, delegate pubkey, session
 identifier, and expiry to the current session. It MUST publish or otherwise
 activate only the verified grant it intends to honor for that session. It MUST
 stop using a grant that has expired or no longer matches that session's binding.
+
+<a name="spec-delegated-action-verification"></a>
+<a name="97-delegated-action-verification"></a>
 
 ### 9.7 Delegated Action Verification
 
@@ -608,26 +647,32 @@ Successful verification establishes the effective acting pubkey. The application
 MUST still enforce the grant's scope and its own authorization rules for the
 requested action. It does not grant membership or an application role by itself.
 
+<a name="spec-combined-exchange-payload"></a>
+<a name="98-combined-exchange-payload"></a>
+
 ### 9.8 Combined Exchange Payload
 
 A protocol binding MAY carry authentication and optional delegation together
 using the following JSON objects. These objects are exchanged with the service;
-they do not replace the local auth-agent request envelope in section 10.
+they do not replace the local auth-agent request envelope in [Auth-Agent Protocol](#spec-auth-agent-protocol).
 
-All JSON in this exchange MUST satisfy core section 2.3, including rejection
+All JSON in this exchange MUST satisfy [Data Type and Encoding Conventions](core.md#spec-data-type-and-encoding-conventions), including rejection
 of duplicate members in the outer payload and decoded signed event content.
 
 The service challenge object MUST contain string fields `challenge` and `scope`
-from section 9.5. If delegation is required for that session, it MUST additionally
+from [Shared Service Challenge and Response](#spec-shared-service-challenge-and-response). If delegation is required for that session, it MUST additionally
 contain `relay_url`, `grant_kind`, `delegate_pubkey`, `session_id`, and
-`expires_at`, describing the grant in section 9.6. `grant_kind` is `14142` for
+`expires_at`, describing the grant in [Session Delegation](#spec-session-delegation). `grant_kind` is `14142` for
 this shared exchange.
 
 The client response object MUST contain `auth_event`, the signed event from
-section 9.5. If the challenge requests delegation, the response MUST also contain
-`delegate_event`, the signed grant from section 9.6. Both fields contain event
+[Shared Service Challenge and Response](#spec-shared-service-challenge-and-response). If the challenge requests delegation, the response MUST also contain
+`delegate_event`, the signed grant from [Session Delegation](#spec-session-delegation). Both fields contain event
 objects. The service MUST validate both against the same connection or session
 context before accepting the combined exchange.
+
+<a name="spec-auth-agent-protocol"></a>
+<a name="10-auth-agent-protocol"></a>
 
 ## 10. Auth-Agent Protocol
 
@@ -646,6 +691,9 @@ On systems that support Unix domain sockets suitably, the auth-agent endpoint MU
 On systems where Unix domain sockets are unavailable or unsuitable, an implementation MUST provide one semantically equivalent local per-user IPC endpoint.
 
 The auth-agent endpoint MUST be accessible only within the local trust boundary for the current user account.
+
+<a name="spec-caller-identity-and-administration"></a>
+<a name="1011-caller-identity-and-administration"></a>
 
 #### 10.1.1 Caller Identity and Administration
 
@@ -949,7 +997,7 @@ The `service` object MUST include `locators` and SHOULD include
 | `display` | string | no | User-facing service label |
 
 If `service_identity` is absent, the agent MUST apply provisional locator trust
-under section 7.2.
+under [Provisional Locator Trust](#spec-provisional-locator-trust).
 
 Each requested artifact description MUST include:
 
@@ -1089,7 +1137,7 @@ The auth agent MUST reject renewal when:
 - the session handle is unknown
 - the session context no longer matches current policy
 - the remote service identity or pinned trust context has changed
-- the session is no longer renewable under section 9.3
+- the session is no longer renewable under [Session Renewal](#spec-session-renewal)
 
 The successful result shape is the same as `sessions.authorize`.
 
@@ -1110,7 +1158,7 @@ This method revokes or forgets local auth-agent session state. It does not imply
 ### 10.17 Baseline Error Codes
 
 Auth-agent error responses use the shared error object and baseline error code
-conventions defined in the Overnet Program Protocol specification, section 8.
+conventions defined in the [Protocol Error Model](programs/protocol.md#spec-protocol-error-model).
 Error codes are namespaced: envelope-level failures use the shared `protocol.`
 codes, and auth-domain failures use the `auth.` namespace defined by this
 document.
@@ -1185,7 +1233,7 @@ an IRC bridge MAY use the auth agent to produce the required signed artifacts.
 
 When it does so:
 
-- the resulting auth semantics MUST follow sections 9.5–9.8 and the [IRC transport binding](adapters/irc.md#112-authenticated-actor-binding)
+- the resulting auth semantics MUST follow [Shared Service Challenge and Response](#spec-shared-service-challenge-and-response) through [Combined Exchange Payload](#spec-combined-exchange-payload) and the [IRC transport binding](adapters/irc.md#spec-authenticated-actor-binding)
 - the bridge MUST NOT change the bound pubkey, auth scope, relay URL, session identifier, or expiry semantics
 - the bridge MUST NOT expose raw private key material to the IRC client, ZNC, or IRC server
 - a returned `nostr.event` artifact MAY be encoded into the bridge's required wire form, such as base64-encoded JSON, so long as the underlying event object is unchanged
@@ -1195,7 +1243,7 @@ When it does so:
 ### 12.1 No Silent Trust Widening
 
 An auth agent MUST NOT silently widen trust across the five dimensions in
-section 8.1, or across locators within the service context.
+[Structured Request Context](#spec-structured-request-context), or across locators within the service context.
 
 ### 12.2 Replay Protection
 

@@ -120,6 +120,9 @@ A relay advertising `relay_profile` value `volunteer-basic`:
 - SHOULD use safe bounded defaults suitable for ordinary volunteer operators
 - MUST NOT claim archive-grade durability merely by virtue of using the `volunteer-basic` name
 
+<a name="spec-relay-information-document"></a>
+<a name="5-relay-information-document"></a>
+
 ## 5. Relay Information Document
 
 ### 5.1 Overview
@@ -170,9 +173,12 @@ The `service_policies` object MUST include:
 | `sync` | string | yes | One of `open`, `auth`, `paid`, `closed` |
 | `object_read` | string | yes | One of `open`, `auth`, `paid`, `closed` |
 
+<a name="spec-profile-contract-metadata"></a>
+<a name="52-profile-contract-metadata"></a>
+
 ### 5.2 Profile Contract Metadata
 
-Profile contracts are defined by the [Overnet core Profile section](core.md#326-profile) and the [Overnet Profile Contract Specification](profile-contracts.md).
+Profile contracts are defined by the [Overnet core Profile section](core.md#spec-profile) and the [Overnet Profile Contract Specification](profile-contracts.md).
 
 A relay MAY select one or more profile contracts as local relay policy.
 
@@ -196,7 +202,7 @@ The `policy` field has the following meaning:
 - `known`: events whose `overnet_et` matches a selected profile contract event type are subject to profile-aware event validation. Other core-valid events are not rejected only because no selected profile contract defines their event type.
 - `required`: non-core events are rejected unless their `overnet_et` matches exactly one event type definition in the selected profile contract context and the event passes profile-aware event validation.
 
-Core event types defined by the Overnet core, including [`core.delegation`](core.md#614-delegation-events) and [`core.removal`](core.md#613-removal-and-tombstones), remain governed by core validation. A relay MUST NOT reject a core event type only because no selected profile contract defines that core event type.
+Core event types defined by the Overnet core, including [`core.delegation`](core.md#spec-delegation-events) and [`core.removal`](core.md#spec-removal-and-tombstones), remain governed by core validation. A relay MUST NOT reject a core event type only because no selected profile contract defines that core event type.
 
 When `policy` is `known` or `required`, the selected profile contract context MUST be valid according to the Overnet Profile Contract Specification.
 
@@ -282,6 +288,9 @@ This specification defines the following relay outcome codes:
 - `unsupported`
 - `unavailable`
 
+<a name="spec-nostr-message-prefix-rules"></a>
+<a name="62-nostr-message-prefix-rules"></a>
+
 ### 6.2 Nostr Message Prefix Rules
 
 For `OK` and `CLOSED` messages:
@@ -298,6 +307,9 @@ For `OK` and `CLOSED` messages:
 
 The text after the prefix is implementation-defined human-readable detail.
 
+<a name="spec-event-publication"></a>
+<a name="7-event-publication"></a>
+
 ## 7. Event Publication
 
 ### 7.1 Publish Message
@@ -309,8 +321,8 @@ Clients publish Overnet events using the NIP-01 `EVENT` message with a Nostr eve
 Before accepting an Overnet publish, a relay MUST perform all of the following:
 
 1. verify Nostr event structure and signature validity
-2. validate the event against the Overnet core rules, including the event format and kind-specific requirements in [Core §6](core.md#6-core-object-and-event-model)
-3. verify any applicable companion profile requirements, including the profile contract policy advertised in §5.2
+2. validate the event against the Overnet core rules, including the event format and kind-specific requirements in [Core Object and Event Model](core.md#spec-core-object-and-event-model)
+3. verify any applicable companion profile requirements, including the profile contract policy advertised in [Profile Contract Metadata](#spec-profile-contract-metadata)
 4. apply current operator policy for the client and event
 
 When a relay rejects a publish because profile-aware validation fails or because the relay's profile contract policy rejects an otherwise core-valid non-core event, the relay MUST return an `OK` message with success value `false` and a message beginning with `invalid:`.
@@ -325,7 +337,7 @@ If the event is rejected, the relay MUST return an `OK` message with:
 
 - the event id
 - success value `false`
-- a message beginning with one of the failure prefixes defined in §6.2
+- a message beginning with one of the failure prefixes defined in [Nostr Message Prefix Rules](#spec-nostr-message-prefix-rules)
 
 ### 7.3 Example Publish Result
 
@@ -338,6 +350,9 @@ The following example is informative.
 ```json
 ["OK", "9c0f...", false, "invalid: overnet core validation failed"]
 ```
+
+<a name="spec-event-query-filters"></a>
+<a name="8-event-query-filters"></a>
 
 ## 8. Event Query Filters
 
@@ -395,6 +410,9 @@ The following example is informative.
 ]
 ```
 
+<a name="spec-event-subscriptions"></a>
+<a name="9-event-subscriptions"></a>
+
 ## 9. Event Subscriptions
 
 ### 9.1 Replay Plus Live Updates
@@ -411,7 +429,10 @@ This version does not define resume or continuation tokens.
 
 Clients close a subscription using the NIP-01 `CLOSE` message.
 
-If a relay rejects a `REQ` request or terminates a request early, it MUST send `CLOSED` with a reason beginning with one of the prefixes defined in §6.2.
+If a relay rejects a `REQ` request or terminates a request early, it MUST send `CLOSED` with a reason beginning with one of the prefixes defined in [Nostr Message Prefix Rules](#spec-nostr-message-prefix-rules).
+
+<a name="spec-negentropy-reconciliation"></a>
+<a name="10-negentropy-reconciliation"></a>
 
 ## 10. Negentropy Reconciliation
 
@@ -467,6 +488,9 @@ The following example is informative.
 ]
 ```
 
+<a name="spec-derived-object-reads"></a>
+<a name="11-derived-object-reads"></a>
+
 ## 11. Derived Object Reads
 
 ### 11.1 Scope
@@ -517,7 +541,7 @@ For this version, the relay MUST:
    fall back to another author or an older state because this state is removed
    or access is denied.
 2. Apply read-access policy to the selected state and its removal evidence.
-   If access is denied, return an applicable error from section 11.4 rather
+   If access is denied, return an applicable error from [Error Responses](#spec-error-responses) rather
    than leaking that evidence through a successful response.
 3. Consider only retained kind `7801` removals authorized under the core whose
    object reference matches and whose `e` tag targets that exact state ID.
@@ -539,6 +563,9 @@ prevents that evaluation. It MUST NOT resurrect an older state by forgetting
 its removal. If no matching state or evidence of one is retained, return
 `404 not_found`. `removed` describes this author's current state representation,
 not a profile-wide deletion of every event associated with the object.
+
+<a name="spec-error-responses"></a>
+<a name="114-error-responses"></a>
 
 ### 11.4 Error Responses
 
@@ -609,12 +636,12 @@ Encrypted relay-carried private direct messages defined by the [Overnet Private 
 
 A relay claiming conformance to this specification as a generic relay MUST:
 
-- expose an NIP-11 relay information document with the required `overnet` fields from §5
-- support event publication as defined in §7
-- support event queries and subscriptions with the filter keys from §8
-- support replay plus live subscriptions as defined in §9
-- support negentropy reconciliation as defined in §10
-- support the object-read endpoint from §11
+- expose an NIP-11 relay information document with the required `overnet` fields from [Relay Information Document](#spec-relay-information-document)
+- support event publication as defined in [Event Publication](#spec-event-publication)
+- support event queries and subscriptions with the filter keys from [Event Query Filters](#spec-event-query-filters)
+- support replay plus live subscriptions as defined in [Event Subscriptions](#spec-event-subscriptions)
+- support negentropy reconciliation as defined in [Negentropy Reconciliation](#spec-negentropy-reconciliation)
+- support the object-read endpoint from [Derived Object Reads](#spec-derived-object-reads)
 
 Support for storage, replication, archive, payment, or other optional behavior is not implied unless explicitly advertised.
 

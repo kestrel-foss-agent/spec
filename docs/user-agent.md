@@ -30,7 +30,7 @@ artifact in the browser agent does not determine how an application sends it.
 
 The [Authentication Specification](auth.md) remains authoritative for identities,
 key isolation, service trust, approval, the shared challenge/response and
-delegation exchange, and session semantics. Its sections 6.5–6.8 define identity
+delegation exchange, and session semantics. Its [Identity Creation and Import](auth.md#spec-identity-creation-and-import) through [Persistence and Restart](auth.md#spec-persistence-and-restart) define identity
 creation/import, unlocking, backup/restore, and persistence. This document adds a
 browser binding to those rules.
 
@@ -58,6 +58,9 @@ not depend on browser UI or storage APIs. Applications own their connections,
 data, and behavior. This binding does not expose a generic signing API, route all
 application traffic, or expose the [program runtime](programs/runtime.md).
 
+<a name="spec-named-channel-provisioning-in-version-1"></a>
+<a name="21-named-channel-provisioning-in-version-1"></a>
+
 ### 2.1 Named-Channel Provisioning in Version 1
 
 The public browser binding does not authorize or sign `naming.change` records.
@@ -79,6 +82,9 @@ public binding with its own approval semantics. A request for such an operation
 in version 1 MUST fail with `protocol.unknown_method`; it MUST NOT be translated
 into authentication or generic signing.
 
+<a name="spec-caller-and-approval-boundary"></a>
+<a name="3-caller-and-approval-boundary"></a>
+
 ## 3. Caller and Approval Boundary
 
 This binding supports top-level HTTP and HTTPS documents. The browser integration
@@ -93,7 +99,7 @@ distinct. This mapping MUST be stable when remembered approval is offered. An
 implementation MAY further restrict a decision to one request or document. The
 page MUST NOT supply its own `program_id`, profile, caller origin, local identity
 selection, or approval decision. Remembered policy MUST also bind the identity,
-service, scope, and action as required by auth.md section 8.3.
+service, scope, and action as required by [Reusable Policy Unit](auth.md#spec-reusable-policy-unit).
 
 Identity selection, creation/import, unlocking, backup/restore, approval, and
 policy administration MUST occur through trusted agent controls. Page content
@@ -103,7 +109,7 @@ service trust context, scope, and any delegation and expiry. The agent MUST
 validate those values and enforce current policy at authorization time.
 
 A page-supplied scope or service address is not proof of service identity.
-Provisional locator trust MUST follow auth.md section 7.2. Existing service pins
+Provisional locator trust MUST follow [Provisional Locator Trust](auth.md#spec-provisional-locator-trust). Existing service pins
 MUST NOT be bypassed by omitting identity evidence; a provider that cannot
 establish the pinned service identity MUST refuse the request.
 
@@ -118,7 +124,7 @@ Applications and the binding exchange plain JSON-compatible objects using
 `window.postMessage(message, location.origin)` in the requesting document.
 Both receivers MUST check `event.source === window`, the actual origin, the
 message type, and the request ID. The browser integration MUST independently
-establish the caller under section 3; page message fields are not caller proof.
+establish the caller under [Caller and Approval Boundary](#spec-caller-and-approval-boundary); page message fields are not caller proof.
 
 Requests have this envelope:
 
@@ -143,7 +149,7 @@ receives `browser.busy`.
 
 A successful reply has `type: "overnet:response"`, the same `id`, and a `result`
 object. A failed reply has the same type and ID, a non-empty human-readable
-`error` string, and a `code` from section 4.4, with no `result`. Providers MUST
+`error` string, and a `code` from [Errors](#spec-errors), with no `result`. Providers MUST
 return at most one terminal reply per accepted operation. Messages without a
 valid request envelope or ID MUST be ignored; unsupported methods in otherwise
 valid requests receive `protocol.unknown_method`.
@@ -151,7 +157,7 @@ valid requests receive `protocol.unknown_method`.
 These messages are visible to scripts in the same document. Discovery and reply
 envelopes are not cryptographic proof that an extension or service is trusted.
 The service MUST verify the signed artifacts against its current challenge and
-session as specified in auth.md sections 9.5–9.8.
+session as specified in [Shared Service Challenge and Response](auth.md#spec-shared-service-challenge-and-response) through [Combined Exchange Payload](auth.md#spec-combined-exchange-payload).
 
 ### 4.1 Discovery
 
@@ -171,7 +177,7 @@ or whether the next request will be approved.
 ### 4.2 Authentication
 
 `authenticate` requires `challenge`, the combined service challenge object from
-auth.md section 9.8. It MUST include `scope` and `challenge`. If any of the five
+[Combined Exchange Payload](auth.md#spec-combined-exchange-payload). It MUST include `scope` and `challenge`. If any of the five
 delegation fields is present, all five MUST be supplied and validated. A provider
 MAY impose narrower duration and resource limits, but MUST reject a request it
 cannot honor rather than silently changing its scope or grant parameters.
@@ -186,7 +192,7 @@ It MUST NOT expose raw signing or accept additional page fields as authority to
 change the caller, identity, or approved actions.
 
 The result MUST contain `auth_event` and, only when requested, `delegate_event`,
-as defined in auth.md section 9.8. Both MUST be signed by the same selected user
+as defined in [Combined Exchange Payload](auth.md#spec-combined-exchange-payload). Both MUST be signed by the same selected user
 identity and match the approved challenge and session. Failure or denial of any
 requested part MUST return an error with no partial result.
 
@@ -217,6 +223,9 @@ new request ID and current service challenge when retrying. Cancellation stops
 local work or result delivery; it does not promise remote revocation of an
 artifact already delivered.
 
+<a name="spec-errors"></a>
+<a name="44-errors"></a>
+
 ### 4.4 Errors
 
 Error messages MUST be safe to show to the requesting application and MUST NOT
@@ -245,7 +254,7 @@ Applications MUST handle unrecognized error codes as failure, not success.
 ## 5. Identity Management and Restart
 
 Browser integration MUST provide trusted controls for the identity lifecycle
-defined in auth.md sections 6.5–6.8, including creation/import, unlocking and
+defined in [Identity Creation and Import](auth.md#spec-identity-creation-and-import) through [Persistence and Restart](auth.md#spec-persistence-and-restart), including creation/import, unlocking and
 locking, and backup/restore for agent-managed exportable keys. Those controls
 are separate from the website API. User-managed identity backups MUST remain
 usable after losing the original browser profile.

@@ -58,7 +58,7 @@ Standard error is not part of the protocol stream and MUST NOT be used for proto
 ### 4.2 JSON Encoding
 
 Each protocol message payload MUST be a single JSON object encoded as UTF-8.
-It MUST satisfy the core section 2.3 duplicate-member rejection rule before
+It MUST satisfy the [Data Type and Encoding Conventions](../core.md#spec-data-type-and-encoding-conventions) duplicate-member rejection rule before
 decoding can discard member information.
 
 The payload object MUST NOT rely on whitespace, key ordering, or newline behavior for framing or interpretation.
@@ -112,6 +112,9 @@ A runtime MUST impose a maximum permitted frame size.
 If a peer sends a frame larger than the permitted maximum, the receiver MUST treat that as a protocol error.
 
 This specification does not define one universal maximum frame size.
+
+<a name="spec-message-model"></a>
+<a name="6-message-model"></a>
 
 ## 6. Message Model
 
@@ -207,6 +210,9 @@ However:
 - responses MUST correspond to the correct request `id`
 - initialization ordering rules defined by this specification MUST be respected
 - a receiver MUST process fatal protocol errors in the order they are detected
+
+<a name="spec-protocol-error-model"></a>
+<a name="8-protocol-error-model"></a>
 
 ## 8. Protocol Error Model
 

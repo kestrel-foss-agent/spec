@@ -42,7 +42,7 @@ The [core](core.md) supplies signed events, native provenance, and the baseline
 trust boundary. This profile does not change core event kinds or make generic
 relay acceptance proof of naming authority.
 
-`core.adapter_authority` and [provenance verification](core.md#79-adapter-provenance-verification)
+`core.adapter_authority` and [provenance verification](core.md#spec-adapter-provenance-verification)
 establish which adapter can represent an external origin. They MUST NOT be
 interpreted as permission to register a name, redirect a hosted object, or
 administer an IRC channel.
@@ -62,6 +62,9 @@ choose a namespace anchor but MUST NOT silently install or replace that anchor.
 govern hosted IRC membership and moderation. Naming determines which group and
 hosting deployment a channel refers to; it does not replace group governance.
 
+<a name="spec-namespace-identity-and-trust"></a>
+<a name="3-namespace-identity-and-trust"></a>
+
 ## 3. Namespace Identity and Trust
 
 A namespace identifier is `ns:<registrar-pubkey>`, where `registrar-pubkey` is
@@ -75,9 +78,9 @@ configuration or an explicit user trust decision. It contains:
 | Field | Type | Meaning |
 |---|---|---|
 | `namespace_id` | string | The namespace identifier and pinned registrar key |
-| `normalization` | string | One normalization rule from section 4 |
-| `registrar_url` | string | Absolute base URL for section 8 operations |
-| `irc_network` | string | Required for the section 10 binding; pinned IRC network label |
+| `normalization` | string | One normalization rule from [Names and Object Identity](#spec-names-and-object-identity) |
+| `registrar_url` | string | Absolute base URL for [Registrar Operations](#spec-registrar-operations) operations |
+| `irc_network` | string | Required for the [IRC Binding: `irc.naming.nip29.v1`](#spec-irc-binding-ircnamingnip29v1) binding; pinned IRC network label |
 
 The normalization rule is immutable for that namespace in this version. A
 consumer MUST NOT accept a discovered replacement normalization rule, signer,
@@ -94,7 +97,10 @@ The registrar is trusted to serialize registrations, enforce its admission
 policy, and report its current committed history honestly. Signatures expose
 attributable evidence; they do not prevent a compromised registrar from
 equivocating or withholding history. Consumers MUST detect observed conflicts
-as described in section 9. This version makes no Byzantine-consensus claim.
+as described in [Consumer Resolution and Caching](#spec-consumer-resolution-and-caching). This version makes no Byzantine-consensus claim.
+
+<a name="spec-names-and-object-identity"></a>
+<a name="4-names-and-object-identity"></a>
 
 ## 4. Names and Object Identity
 
@@ -116,6 +122,9 @@ equality is byte equality of the canonical UTF-8 forms within the same
 namespace. The normalization identifier itself MUST match exactly; unknown
 rules are unsupported. Visual resemblance does not establish name equality.
 
+<a name="spec-binding-and-target-identities"></a>
+<a name="42-binding-and-target-identities"></a>
+
 ### 4.2 Binding and Target Identities
 
 The naming binding's object identifier is:
@@ -134,7 +143,7 @@ On successful initial registration, the registrar assigns the target:
 urn:overnet:object:<registration-request-event-id>
 ```
 
-The request event ID is the fully verified Nostr ID defined in section 5.1.
+The request event ID is the fully verified Nostr ID defined in [Change Request: `naming.change`](#spec-change-request-namingchange).
 This target identifier MUST remain unchanged for the entire binding history,
 including controller changes, suspension, hosting moves, and retirement. An
 application MUST scope any protocol-local identifier, such as a NIP-29 group
@@ -149,7 +158,7 @@ name available again. Retirement preserves the history and target identity.
 All records in this section are full signed Nostr events of kind `7800`, with
 native Overnet provenance, core version `0.1.0`, and all required core and
 mirror tags. Their `overnet_ot` / `o` value is `naming.binding`, and their
-`overnet_oid` / `d` value is the section 4.2 binding identifier. The event type
+`overnet_oid` / `d` value is the [Binding and Target Identities](#spec-binding-and-target-identities) binding identifier. The event type
 and its `t` mirror distinguish the records below.
 
 Consumers MUST verify event IDs, signatures, core validity, event-type-specific
@@ -168,6 +177,9 @@ Generic event removal or garbage collection does not release a reservation or
 authorize a successor binding. If required history is no longer available,
 resolution becomes unavailable. Retirement is expressed by an authorized
 binding transition, not inferred from a removed event or missing object view.
+
+<a name="spec-change-request-namingchange"></a>
+<a name="51-change-request-namingchange"></a>
 
 ### 5.1 Change Request: `naming.change`
 
@@ -232,7 +244,7 @@ exactly:
 
 Its binding identifier MUST equal the request's binding identifier. Its
 `created_at` MUST be within the request's validity interval. At revision 1,
-`object_id` MUST be derived from `request.id` as in section 4.2; on later
+`object_id` MUST be derived from `request.id` as in [Binding and Target Identities](#spec-binding-and-target-identities); on later
 revisions it MUST equal both the preceding committed target and the request's
 `object_id`. The embedded request supplies all remaining binding fields.
 
@@ -262,7 +274,7 @@ A lookup proof is signed by the namespace registrar. Its body contains exactly:
 The proof's binding identifier MUST match the namespace and name.
 `created_at < expires_at <= created_at + 60` is required. A consumer MUST bind
 the nonce to its outstanding lookup, reject a `created_at` later than
-`local_now + 2 * epsilon` (the clock-error bound in section 7), reject expired
+`local_now + 2 * epsilon` (the clock-error bound in [Suspension, Transfer, and Retirement](#spec-suspension-transfer-and-retirement)), reject expired
 proofs under that section's conservative expiry rule, and consume each nonce
 once. A cached proof MAY remain usable until expiry;
 its signed nonce does not permit answering another fresh lookup with it.
@@ -271,6 +283,9 @@ This attests to the head when the registrar serialized the lookup, not to a
 reservation or an assertion that no later commit can occur. A consumer MUST
 NOT infer current absence from an empty NIP-01 query, HTTP 404, or a missing
 record on a replica. Only a verified fresh null-head proof reports absence.
+
+<a name="spec-registrar-transactions-and-durability"></a>
+<a name="6-registrar-transactions-and-durability"></a>
 
 ## 6. Registrar Transactions and Durability
 
@@ -310,6 +325,9 @@ events. They do not execute registrar transactions and MUST NOT independently
 accept new registrations or act as a registrar after a timeout. Moving the
 registrar process in version 1 requires fencing the old process and recovering
 its complete durable state with the same key; there is no automatic election.
+
+<a name="spec-suspension-transfer-and-retirement"></a>
+<a name="7-suspension-transfer-and-retirement"></a>
 
 ## 7. Suspension, Transfer, and Retirement
 
@@ -366,6 +384,9 @@ the newly resolved authority. The overlap waiting rule prevents conforming
 hosts from simultaneously accepting writes under old and new assignments; it
 does not constrain malicious hosts that ignore the protocol.
 
+<a name="spec-registrar-operations"></a>
+<a name="8-registrar-operations"></a>
+
 ## 8. Registrar Operations
 
 ### 8.1 Transport and Envelope
@@ -374,7 +395,7 @@ The registrar accepts HTTP POST at
 `<registrar_url>/.well-known/overnet/naming/v1`, where the configured base URL
 has no query and any trailing slash is removed before appending this path.
 The request and response bodies are single UTF-8 JSON objects using the
-[program protocol's request/response envelopes](programs/protocol.md#6-message-model).
+[program protocol's request/response envelopes](programs/protocol.md#spec-message-model).
 HTTP carries the JSON directly, without the stream length prefix, program
 handshake, or runtime permissions. The media type is `application/json`.
 
@@ -412,7 +433,7 @@ chain as a new registration.
 
 Parameters contain exactly `request`, the complete signed `naming.change`
 event. A successful result contains exactly `commit`, the complete signed
-`naming.binding` event produced by section 6. Clients MUST verify the returned
+`naming.binding` event produced by [Registrar Transactions and Durability](#spec-registrar-transactions-and-durability). Clients MUST verify the returned
 commit and its correspondence to their request. They MUST resolve a fresh
 head before using a returned assignment as an active route.
 
@@ -435,6 +456,9 @@ use this vocabulary:
 
 An error response is not a signed proof of absence. In particular,
 `naming.policy_denied` MUST NOT be interpreted as name availability.
+
+<a name="spec-consumer-resolution-and-caching"></a>
+<a name="9-consumer-resolution-and-caching"></a>
 
 ## 9. Consumer Resolution and Caching
 
@@ -496,10 +520,13 @@ authorize registration, hosting, or administrative writes after proof expiry.
 Applications MUST NOT fall back from a failed lookup to an unrelated relay,
 an independently created local channel, or a same-label namespace.
 
+<a name="spec-irc-binding-ircnamingnip29v1"></a>
+<a name="10-irc-binding-ircnamingnip29v1"></a>
+
 ## 10. IRC Binding: `irc.naming.nip29.v1`
 
 This optional binding supplements the
-[IRC authoritative profile](adapters/irc.md#111-optional-nip-29-backed-authoritative-moderated-channel-profile).
+[IRC authoritative profile](adapters/irc.md#spec-optional-nip-29-backed-authoritative-moderated-channel-profile).
 It requires `irc-rfc1459-v1`, `object_type = chat.channel`, and this exact
 profile identifier. `profile_data` contains exactly:
 
@@ -517,7 +544,7 @@ establish namespace identity. The label MUST be 1 to 255 UTF-8 bytes and
 contain no ASCII control character, space, slash, or colon.
 
 At registration, `group_id` MUST be the deterministic value defined in
-[IRC section 11.3](adapters/irc.md#113-channel-to-group-binding), using `network`
+[Channel-to-Group Binding](adapters/irc.md#spec-channel-to-group-binding), using `network`
 and the canonical channel name. That section defines the exact byte encoding.
 `bootstrap_pubkey` MUST equal the registration request's signing pubkey. The
 group ID is interpreted within the namespace binding and assigned authority;
@@ -552,7 +579,7 @@ or session grant alone is insufficient. If the client cannot supply that
 request, the frontend MUST report that registration is required without
 creating a substitute local channel or signing as the user. Browser binding
 version 1 therefore uses names provisioned through controller-capable tooling;
-see [User Agent section 2.1](user-agent.md#21-named-channel-provisioning-in-version-1).
+see [Named-Channel Provisioning in Version 1](user-agent.md#spec-named-channel-provisioning-in-version-1).
 The registrar's atomic result decides who registered the name. Before a new empty
 group accepts its initial operator grant or creation metadata, the authority
 MUST verify the committed binding and require the effective delegated actor
@@ -600,9 +627,8 @@ An implementation MUST identify its supported roles: `registrar`, `resolver`,
 or `host`. A generic relay, an event decoder, or a static IRC authority MUST
 NOT claim this profile merely because it can store its events.
 
-A registrar conforms by implementing sections 3 through 8 and the profiles it
-accepts. A resolver conforms by verifying the records and implementing section
-9 and the profiles it resolves. A host conforms by enforcing current authority,
+A registrar conforms by implementing [Namespace Identity and Trust](#spec-namespace-identity-and-trust) through [Registrar Operations](#spec-registrar-operations) and the profiles it
+accepts. A resolver conforms by verifying the records and implementing [Consumer Resolution and Caching](#spec-consumer-resolution-and-caching) and the profiles it resolves. A host conforms by enforcing current authority,
 expiry/fencing, provisioning, and its application binding. A namespace-aware
 IRC deployment needs all three roles, possibly in separate processes.
 

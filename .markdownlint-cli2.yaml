@@ -1,0 +1,11 @@
+# Only rules that catch malformed Markdown or broken navigation.
+config:
+  default: false
+  MD018: true # Missing space after opening heading hashes
+  MD020: true # Missing spaces in a closed ATX heading
+  MD042: true # Empty links
+  MD052: true # References to undefined labels
+  MD056: true # Inconsistent table column counts
+globs:
+  - "**/*.md"
+gitignore: true
