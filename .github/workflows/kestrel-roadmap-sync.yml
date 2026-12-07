@@ -1,0 +1,26 @@
+name: Verify the Overnet roadmap sync
+on:
+  push:
+    branches: [kestrel/roadmap-sync-ci]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 9cf1a844edbdc6f472b313430bf06efb5a68d4a2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tested revision
+        run: |
+          test "$(git rev-parse HEAD)" = 9cf1a844edbdc6f472b313430bf06efb5a68d4a2
+          git diff --check 59979b4434383a61bec6ac46d5dbb133eb6d6a5c HEAD
+      - name: Test sync without secrets or board writes
+        run: python3 -B -m unittest discover -s tools/t -p 'test_roadmap_sync.py'
+      - name: Validate fixtures
+        run: |
+          perl tools/validate-fixtures
+          prove tools/t/validate-fixtures.t
