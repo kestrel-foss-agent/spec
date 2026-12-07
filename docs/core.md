@@ -299,6 +299,9 @@ Its advertisement is subject to §11.2.
 
 A supported profile is a profile that an implementation explicitly claims to implement and for which it satisfies all mandatory requirements.
 
+<a name="spec-overnet-program"></a>
+<a name="336-overnet-program"></a>
+
 #### 3.3.6 Overnet Program
 
 An Overnet program is runnable software that uses the [Overnet Program Protocol](programs/protocol.md) to run under a conforming [Overnet Program Runtime](programs/runtime.md). A program instance is one running copy of that program supervised by the runtime.
@@ -341,7 +344,7 @@ A client acts on behalf of a user, service, or automated process. A relay provid
 
 A single deployment MAY implement more than one role.
 
-An [Overnet program](#336-overnet-program) may participate in one or more of these roles.
+An [Overnet program](#spec-overnet-program) may participate in one or more of these roles.
 
 ### 4.3 Trust Boundaries
 
@@ -373,7 +376,7 @@ The core specification defines baseline adapter invariants, including identity m
 
 An adapter is a semantic mapping layer. It defines how an external system is expressed within Overnet.
 
-An [Overnet program](#336-overnet-program) can use an adapter, but the adapter describes the mapping, not how the program runs.
+An [Overnet program](#spec-overnet-program) can use an adapter, but the adapter describes the mapping, not how the program runs.
 
 Adapter specifications define source-system mapping semantics. Programs implement the core and any companion specifications they claim to support. The [Program Runtime](programs/runtime.md) defines how programs run.
 
