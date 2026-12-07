@@ -1,0 +1,27 @@
+name: Verify the runtime-backed application definition
+on:
+  push:
+    branches: [kestrel/runtime-backed-application-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: eaa8e76a8020b0718cbca5769f4f556ab48888c2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the exact product revision and diff
+        run: |
+          test "$(git rev-parse HEAD)" = eaa8e76a8020b0718cbca5769f4f556ab48888c2
+          git diff --check 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD
+          test "$(git diff --name-only 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD)" = docs/core.md
+          test -f docs/programs/runtime.md
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Run validator regression tests
+        run: prove tools/t/validate-fixtures.t
