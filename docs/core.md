@@ -135,6 +135,10 @@ An application is software built on Overnet semantics to provide end-user or pro
 
 An application may include one or more clients, local services, storage layers, or adapter components. The term application refers to the higher-level system or product behavior, not only to a single process.
 
+An application's server-side Overnet logic MUST run as one or more programs
+supervised by a conforming [Overnet Program Runtime](programs/runtime.md).
+Clients and external services may run outside the runtime.
+
 #### 3.1.3 Relay
 
 A relay is an Overnet server-side component that accepts, validates, stores, forwards, serves, filters, or otherwise processes Overnet data and requests.
