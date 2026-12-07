@@ -1,0 +1,58 @@
+name: Verify Markdown lint and stable anchors
+
+on:
+  push:
+    branches: [kestrel/spec-markdown-lint-ci]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f2490ef08e3d287237837830ffdb231a6e91c6c8
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tested revision
+        run: test "$(git rev-parse HEAD)" = f2490ef08e3d287237837830ffdb231a6e91c6c8
+
+      # The validator uses only core Perl modules, so the runner's system
+      # perl suffices and no dependency installation is needed.
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Test validator working-directory behavior
+        run: prove tools/t/validate-fixtures.t
+
+  spec-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f2490ef08e3d287237837830ffdb231a6e91c6c8
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tested revision
+        run: test "$(git rev-parse HEAD)" = f2490ef08e3d287237837830ffdb231a6e91c6c8
+      - name: Install Markdown tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pandoc python3-markdown-it
+      - name: Check Markdown links and section references
+        run: python3 tools/check-spec-links.py
+      - name: Test link validation
+        run: python3 -B -m unittest discover -s tools/t -p 'test_spec_links.py'
+      - name: Lint Markdown rendering
+        run: /usr/bin/python3 tools/lint-markdown.py
+      - name: Test Markdown lint
+        run: /usr/bin/python3 -B -m unittest discover -s tools/t -p 'test_markdown_lint.py'
+
+      - name: Verify composition with the terminology PR
+        run: |
+          tree="$(git merge-tree --write-tree HEAD b948f592960e71a2d4f9ff094dccd1a38fb4888d)"
+          test "$tree" = "$(git merge-tree --write-tree b948f592960e71a2d4f9ff094dccd1a38fb4888d HEAD)"
+          git read-tree --reset -u "$tree"
+          python3 tools/check-spec-links.py
+          /usr/bin/python3 tools/lint-markdown.py
