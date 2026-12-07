@@ -1,0 +1,28 @@
+name: Verify Overnet program terminology
+on:
+  push:
+    branches: [kestrel/align-program-terminology-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0866bf0927a2deeff6c9406e47cb22e4533c3d05
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the exact commit and documentation diff
+        run: |
+          test "$(git rev-parse HEAD)" = 0866bf0927a2deeff6c9406e47cb22e4533c3d05
+          git diff --check 44f8091fd46cecbd0f6ddd7c3305a8f79866c048 HEAD
+          test "$(git diff --name-only 44f8091fd46cecbd0f6ddd7c3305a8f79866c048 HEAD | paste -sd ' ')" = 'README.md docs/core.md docs/programs/runtime.md'
+          grep -Fx '#### 3.3.6 Overnet Program' docs/core.md
+          test -f docs/programs/protocol.md
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Run validator regression tests
+        run: prove tools/t/validate-fixtures.t
