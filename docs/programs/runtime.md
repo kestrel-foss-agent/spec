@@ -63,7 +63,7 @@ This specification is designed so that:
 
 ### 4.1 Runtime and Program
 
-An Overnet program is a runnable process supervised by an Overnet Program Runtime.
+An [Overnet program](../core.md#spec-overnet-program) is software that uses the Program Protocol to run under the runtime. A program instance is one running copy supervised by the runtime.
 
 The runtime is responsible for:
 

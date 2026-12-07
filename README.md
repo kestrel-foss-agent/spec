@@ -10,7 +10,8 @@ core and companions, with IRC as the first complete application integration.
 See [status](docs/status.md) for milestones, implementation notes, and open work.
 
 Adapter specifications define mappings from external systems. Overnet programs
-are runnable implementations that consume or produce Overnet data.
+use the [Program Protocol](docs/programs/protocol.md) to run under an
+[Overnet Program Runtime](docs/programs/runtime.md).
 
 <a name="spec-document-map"></a>
 <a name="documents"></a>
