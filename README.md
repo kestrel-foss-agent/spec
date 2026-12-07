@@ -48,6 +48,9 @@ The drafts evolve through implementation, adapter requirements, and review.
 Discussion, criticism, issue reports, and focused pull requests are welcome at
 [overnet-project/spec](https://github.com/overnet-project/spec).
 
+Use [this repository’s issue tracker](https://github.com/overnet-project/spec/issues)
+for project-wide Overnet issues that don’t fit a more specific repository.
+
 From the repository root, run the same structural fixture and schema check
 used in CI:
 
