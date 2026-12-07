@@ -57,6 +57,23 @@ class RoadmapSync(unittest.TestCase):
                          [{"board": "roadmap", "content": "id3"}, {"board": "roadmap", "content": "id2"}])
         self.assertTrue(all(c.args == (roadmap.ADD,) for c in api.graphql.call_args_list[2:]))
 
+    def test_existing_done_and_archived_cards_are_not_added_again(self):
+        api = Mock()
+        active = board([{"id": "id1"}], cursor="next")
+        active["organization"]["projectV2"]["items"]["nodes"][0].update(
+            isArchived=False, status="Done"
+        )
+        archived = board([{"id": "id2"}])
+        archived["organization"]["projectV2"]["items"]["nodes"][0]["isArchived"] = True
+        api.graphql.side_effect = [active, archived]
+        api.public_list.side_effect = [[repository("spec")], [item(1), item(2)]]
+        with redirect_stdout(io.StringIO()) as out:
+            roadmap.synchronize(api, True)
+        self.assertIn("0 open public Overnet items missing", out.getvalue())
+        self.assertEqual(api.graphql.call_count, 2)
+        for request in api.graphql.call_args_list:
+            self.assertIn("archivedStates: [NOT_ARCHIVED, ARCHIVED]", request.args[0])
+
     def test_incomplete_inventory_does_not_write(self):
         api = self.fake_api()
         api.public_list.side_effect = [[repository("first"), repository("second")],

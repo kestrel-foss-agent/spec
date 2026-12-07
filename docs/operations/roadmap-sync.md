@@ -34,6 +34,9 @@ requests. Only the requests to the GitHub Projects API carry the App token.
 If GitHub rejects a page or returns a rate-limit response, the job fails before
 adding cards from an incomplete inventory. An interrupted write can leave
 already-added cards in place; the next run picks up what is still missing.
+The comparison includes archived cards, so a still-open issue you archived
+is not added again. An issue or PR opened and closed between hourly runs
+may not appear: the board is an open-work queue, not a complete event log.
 
 Run the offline tests without an App or a token:
 

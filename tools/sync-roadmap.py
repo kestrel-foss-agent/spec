@@ -17,7 +17,7 @@ query($org: String!, $number: Int!, $cursor: String) {
   organization(login: $org) {
     projectV2(number: $number) {
       id public closed
-      items(first: 100, after: $cursor) {
+      items(first: 100, after: $cursor, archivedStates: [NOT_ARCHIVED, ARCHIVED]) {
         nodes { content { ... on Issue { id } ... on PullRequest { id } } }
         pageInfo { hasNextPage endCursor }
       }
