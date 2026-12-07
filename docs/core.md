@@ -301,7 +301,7 @@ A supported profile is a profile that an implementation explicitly claims to imp
 
 #### 3.3.6 Overnet Program
 
-An Overnet program is a runnable implementation artifact that produces, consumes, stores, transports, or otherwise acts on Overnet data.
+An Overnet program is runnable software that uses the [Overnet Program Protocol](programs/protocol.md) to run under a conforming [Overnet Program Runtime](programs/runtime.md). A program instance is one running copy of that program supervised by the runtime.
 
 An Overnet program may implement one or more Overnet roles and may support one or more companion specifications, but it is not itself a semantic companion specification merely by virtue of being runnable software.
 
@@ -331,7 +331,7 @@ Overnet adds a higher-level application model on top of Nostr. In particular, it
 - application-facing operations for publication, retrieval, querying, subscription, capability discovery, and related behavior
 - provenance, authorization, and conformance requirements beyond raw Nostr usage
 
-The Overnet core is not by itself a complete execution environment for runnable software. A separate Overnet program runtime or program-protocol specification is expected to define how Overnet programs communicate with a host runtime, receive services, and emit data through a standardized language-agnostic boundary.
+The core does not define an execution environment. The [Program Runtime](programs/runtime.md) and [Program Protocol](programs/protocol.md) specify how programs communicate with their runtime, use services, and emit data.
 
 ### 4.2 Roles and Responsibilities
 
@@ -341,7 +341,7 @@ A client acts on behalf of a user, service, or automated process. A relay provid
 
 A single deployment MAY implement more than one role.
 
-An Overnet program is a runnable implementation artifact that participates in one or more of these roles. Overnet programs are not themselves semantic companion specifications.
+An [Overnet program](#336-overnet-program) may participate in one or more of these roles.
 
 ### 4.3 Trust Boundaries
 
@@ -373,9 +373,9 @@ The core specification defines baseline adapter invariants, including identity m
 
 An adapter is a semantic mapping layer. It defines how an external system is expressed within Overnet.
 
-A program is a runnable implementation artifact that produces, consumes, stores, transports, or otherwise acts on Overnet data.
+An [Overnet program](#336-overnet-program) can use an adapter, but the adapter describes the mapping, not how the program runs.
 
-Adapter specifications define source-system mapping semantics. Programs implement the core and any companion specifications they claim to support. Programs do not require separate semantic companion specifications merely by virtue of being runnable software, although a future Overnet program runtime or program-protocol specification may define common execution contracts for programs.
+Adapter specifications define source-system mapping semantics. Programs implement the core and any companion specifications they claim to support. The [Program Runtime](programs/runtime.md) defines how programs run.
 
 ### 4.5.2 Adapter Directionality
 
