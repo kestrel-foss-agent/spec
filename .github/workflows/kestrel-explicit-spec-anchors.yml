@@ -1,0 +1,33 @@
+name: Verify explicit spec anchors
+on:
+  push:
+    branches: [kestrel/explicit-spec-anchors-ci]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 73c093a49c12c532dc593d44efb798feb6e8c85c
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify proposed head
+        run: |
+          test "$(git rev-parse HEAD)" = 73c093a49c12c532dc593d44efb798feb6e8c85c
+          git diff --check 59979b4434383a61bec6ac46d5dbb133eb6d6a5c HEAD
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pandoc
+          python3 tools/check-spec-links.py
+          python3 -B -m unittest discover -s tools/t -p 'test_spec_links.py'
+          perl tools/validate-fixtures
+          prove tools/t/validate-fixtures.t
+      - name: Verify composition with the terminology PR
+        run: |
+          tree="$(git merge-tree --write-tree HEAD b948f592960e71a2d4f9ff094dccd1a38fb4888d)"
+          test "$tree" = "$(git merge-tree --write-tree b948f592960e71a2d4f9ff094dccd1a38fb4888d HEAD)"
+          git read-tree --reset -u "$tree"
+          python3 tools/check-spec-links.py
+          perl tools/validate-fixtures
