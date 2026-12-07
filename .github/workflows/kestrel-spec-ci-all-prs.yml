@@ -1,0 +1,27 @@
+name: Verify the spec CI trigger change
+on:
+  push:
+    branches: [kestrel/spec-ci-all-prs-ci]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'kestrel-foss-agent/spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 088ca44892c19637797a0dc8d42bf6104ab71186
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify only the pull-request path filter was removed
+        run: |
+          test "$(git rev-parse HEAD)" = 088ca44892c19637797a0dc8d42bf6104ab71186
+          git diff --check 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD
+          test "$(git diff --name-only 33c5b45152cd3a70a71c11afc0fa54b88fd63975 HEAD)" = .github/workflows/validate.yml
+          git show 33c5b45152cd3a70a71c11afc0fa54b88fd63975:.github/workflows/validate.yml | perl -0777 -pe 's/(  pull_request:\n    branches: \[main\]\n)    paths:\n(?:      - .+\n)+/$1/' | diff - .github/workflows/validate.yml
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Run validator regression tests
+        run: prove tools/t/validate-fixtures.t
