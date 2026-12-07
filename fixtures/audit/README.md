@@ -56,7 +56,7 @@ common object, and have the necessary permissions and available evidence.
 
 The changed presence kind, authority identifiers, IRC identifier folding, and
 object-read `author` parameter require coordinated adoption. The
-[status document](../../docs/status.md#specification-audit-corrections-2026-09-15)
+[status document](../../docs/status.md#spec-audit-corrections)
 records the compatibility boundary. Never rewrite a signed fixture or deployed
 event and treat its old signature as valid: wire-test drivers must sign the
 constructed events anew, and deployments must publish new signed records.

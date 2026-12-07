@@ -3,7 +3,7 @@
 ## Current State
 
 The specifications are working drafts for implementation and review, not stable
-interoperability standards. The [document map](../README.md#documents) lists
+interoperability standards. The [document map](../README.md#spec-document-map) lists
 their scope. Concrete draft rules and fixtures exist for the core and companion
 protocols, but fixture coverage does not establish security or implementation
 conformance.
@@ -15,6 +15,9 @@ webchat with an extension-hosted agent and no native helper, followed by an
 independent application using the same public API.
 
 ## Milestones and Historical Notes
+
+<a name="spec-audit-corrections"></a>
+<a name="specification-audit-corrections-2026-09-15"></a>
 
 ### Specification Audit Corrections (2026-09-15)
 

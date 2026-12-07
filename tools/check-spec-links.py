@@ -8,7 +8,6 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 ANCHOR = re.compile(r'<a\s+(?:name|id)=["\']([^"\']+)["\']\s*>', re.I)
-LEGACY = re.compile(r'^\d+-')
 NUMBERED = re.compile(r'(?:§\s*|\b(?:sub)?sections?\s+)\d+\b', re.I)
 ANCHOR_LINE = re.compile(r'<a\s+(?:name|id)=["\'][^"\']+["\']\s*></a>', re.I)
 
@@ -136,8 +135,8 @@ def check(root):
             fragment = unquote(parts.fragment)
             if other is None or (fragment not in other.anchors and fragment not in other.headings):
                 error(path, line, f"no anchor #{fragment} in {target.relative_to(root)}")
-            elif LEGACY.match(fragment):
-                error(path, line, f"use a stable named anchor instead of #{fragment}")
+            elif not fragment.startswith("spec-") or fragment not in other.anchors:
+                error(path, line, f"use an explicit spec- anchor instead of #{fragment}")
     return errors, len(docs)
 
 
