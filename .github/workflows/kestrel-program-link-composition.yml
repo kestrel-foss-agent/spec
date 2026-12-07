@@ -1,0 +1,33 @@
+name: Verify Spec terminology with stable links
+on:
+  push:
+    branches: [kestrel/program-link-composition-ci]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b948f592960e71a2d4f9ff094dccd1a38fb4888d
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check terminology PR alone
+        run: |
+          test "$(git rev-parse HEAD)" = b948f592960e71a2d4f9ff094dccd1a38fb4888d
+          git diff --check 59979b4434383a61bec6ac46d5dbb133eb6d6a5c HEAD
+          perl tools/validate-fixtures
+          prove tools/t/validate-fixtures.t
+      - name: Check terminology plus stable links in either order
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pandoc
+          tree="$(git merge-tree --write-tree HEAD 272ea6e1d6adf68d09a22aeb360169e99ace9b74)"
+          test "$tree" = "$(git merge-tree --write-tree 272ea6e1d6adf68d09a22aeb360169e99ace9b74 HEAD)"
+          git read-tree --reset -u "$tree"
+          python3 tools/check-spec-links.py
+          python3 -B -m unittest discover -s tools/t -p 'test_spec_links.py'
+          perl tools/validate-fixtures
+          prove tools/t/validate-fixtures.t
