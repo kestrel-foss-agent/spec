@@ -73,6 +73,14 @@ duplicate anchors, and number-based section references. Run it locally with Pyth
 python3 tools/check-spec-links.py
 ```
 
+CI also lints likely rendering mistakes: unclosed fenced code blocks and
+malformed headings. It does not enforce line length or reformat documents.
+Run the linter locally with Python 3 and `markdown-it-py` installed:
+
+```sh
+python3 tools/lint-markdown.py
+```
+
 ## Related Repositories
 
 - [overnet-perl](https://github.com/overnet-project/overnet-perl): Perl core,
