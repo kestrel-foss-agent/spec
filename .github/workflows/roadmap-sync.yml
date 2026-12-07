@@ -1,0 +1,51 @@
+name: Sync Overnet Roadmap
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Add missing items (unchecked previews without changes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overnet-roadmap-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # The secret-bearing job may run only on the canonical default branch.
+    if: >-
+      github.repository == 'overnet-project/spec' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.ROADMAP_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test roadmap sync
+        run: python3 -B -m unittest discover -s tools/t -p 'test_roadmap_sync.py'
+      - name: Get roadmap app token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.ROADMAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ROADMAP_APP_PRIVATE_KEY }}
+          owner: overnet-project
+      - name: Sync the public roadmap
+        env:
+          ROADMAP_TOKEN: ${{ steps.app.outputs.token }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          if [ "$APPLY" = true ]; then
+            python3 tools/sync-roadmap.py --apply
+          else
+            python3 tools/sync-roadmap.py
+          fi
