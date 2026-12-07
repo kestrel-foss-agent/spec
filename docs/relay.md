@@ -309,7 +309,7 @@ Clients publish Overnet events using the NIP-01 `EVENT` message with a Nostr eve
 Before accepting an Overnet publish, a relay MUST perform all of the following:
 
 1. verify Nostr event structure and signature validity
-2. verify Overnet core validity
+2. validate the event against the Overnet core rules, including the event format and kind-specific requirements in [Core §6](core.md#6-core-object-and-event-model)
 3. verify any applicable companion profile requirements, including the profile contract policy advertised in §5.2
 4. apply current operator policy for the client and event
 
