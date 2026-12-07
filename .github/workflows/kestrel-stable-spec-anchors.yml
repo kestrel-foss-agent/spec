@@ -1,0 +1,44 @@
+name: Verify stable spec anchors
+
+on:
+  push:
+    branches: [kestrel/stable-spec-anchors-ci]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 272ea6e1d6adf68d09a22aeb360169e99ace9b74
+          persist-credentials: false
+      - name: Verify tested revision
+        run: test "$(git rev-parse HEAD)" = 272ea6e1d6adf68d09a22aeb360169e99ace9b74
+
+      # The validator uses only core Perl modules, so the runner's system
+      # perl suffices and no dependency installation is needed.
+      - name: Validate fixtures and schemas
+        run: perl tools/validate-fixtures
+      - name: Test validator working-directory behavior
+        run: prove tools/t/validate-fixtures.t
+
+  spec-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 272ea6e1d6adf68d09a22aeb360169e99ace9b74
+          persist-credentials: false
+      - name: Verify tested revision
+        run: test "$(git rev-parse HEAD)" = 272ea6e1d6adf68d09a22aeb360169e99ace9b74
+      - name: Install Pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pandoc
+      - name: Check Markdown links and section references
+        run: python3 tools/check-spec-links.py
+      - name: Test link validation
+        run: python3 -B -m unittest discover -s tools/t -p 'test_spec_links.py'
