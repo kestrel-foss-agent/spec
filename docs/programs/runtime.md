@@ -109,6 +109,9 @@ The baseline transport MUST use explicit message framing with a length prefix.
 
 The exact wire framing and message-envelope rules are defined by the Overnet Program Protocol companion specification.
 
+<a name="spec-session"></a>
+<a name="53-session"></a>
+
 ### 5.3 Session
 
 A program/runtime connection is a runtime session for one specific program instance.
@@ -203,6 +206,9 @@ The runtime MAY forcibly terminate a program instance when orderly shutdown fail
 The protocol MUST include a structured health and status channel.
 
 The runtime MUST be able to receive program-reported health and readiness information distinct from general logs.
+
+<a name="spec-runtime-diagnostics"></a>
+<a name="75-runtime-diagnostics"></a>
 
 ### 7.5 Runtime Diagnostics
 
@@ -465,7 +471,7 @@ Therefore:
 - production-oriented runtimes MUST rely primarily on plaintext avoidance, least privilege, isolation of secret consumers, revocation, rotation, and audit rather than on assumed memory scrubbing guarantees
 - if plaintext must be materialized in memory to complete a runtime-managed operation, the runtime MUST minimize the lifetime and number of plaintext copies as much as practical
 - production-oriented deployments SHOULD restrict crash dumps, debugger access, swap exposure, and log disclosure for processes that may transiently handle plaintext secrets
-- runtime diagnostics MUST follow the redaction requirements in section 7.5
+- runtime diagnostics MUST follow the redaction requirements in [Runtime Diagnostics](#spec-runtime-diagnostics)
 - if a program owns a TLS endpoint, that program and its execution environment are part of the trust boundary for the corresponding certificate and private key material
 - raw certificate PEM, raw private key PEM, and TLS passphrases MUST NOT be transported through ordinary Overnet program protocol request or response payloads
 - production-oriented runtimes SHOULD supply TLS asset references through host-managed configuration or host-managed secret facilities rather than inline plaintext values

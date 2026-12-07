@@ -46,7 +46,7 @@ Example:
 ```
 
 `program_id` names the client program the policy authorizes, and it is matched
-exactly against the authenticated caller binding required by [auth.md §10.1.1](../auth.md#1011-caller-identity-and-administration).
+exactly against the authenticated caller binding required by [Caller Identity and Administration](../auth.md#spec-caller-identity-and-administration).
 The default Perl command-line daemon does not yet provide a platform caller
 binding and therefore refuses signing and administration. An embedding host can
 supply a trusted socket resolver through the Perl API. The current TypeScript

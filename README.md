@@ -55,6 +55,20 @@ The checker covers JSON structure and the repository's fixture conventions.
 A pass does not verify signatures, run the companion implementations, or
 establish interoperability.
 
+Use stable, descriptive links when referring to a numbered section. Give the
+target an explicit anchor such as `<a name="spec-event-publication"></a>` on
+a line before its heading, then link to `#spec-event-publication` rather than
+putting the section number in the fragment or the link text. Keep existing
+anchors when renaming or renumbering a section. Numbered aliases are kept for
+old inbound URLs, not for new links within the repository.
+
+CI checks local Markdown paths, heading fragments, duplicate explicit anchors,
+and number-based section references. Run it locally with Python 3 and Pandoc:
+
+```sh
+python3 tools/check-spec-links.py
+```
+
 ## Related Repositories
 
 - [overnet-perl](https://github.com/overnet-project/overnet-perl): Perl core,

@@ -15,7 +15,7 @@ worker control messages, or how the runtime itself is upgraded.
 
 A *client session* here is a connection, or a logical session on a
 connection, managed by the runtime. It is not the [runtime
-session](runtime.md#53-session) between the runtime and one program
+session](runtime.md#spec-session) between the runtime and one program
 instance. The runtime holds the client transport outside the replaceable
 program, and the program supplies the application state needed to resume
 processing that session. A program that owns its transport or cannot

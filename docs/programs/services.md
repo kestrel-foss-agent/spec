@@ -32,7 +32,7 @@ This document defines the baseline methods, parameters, results, and service-spe
 - capability advertisement emission
 - logs and health reporting
 
-Section 17 additionally defines the optional runtime binding for the
+[Optional Naming Services](#spec-optional-naming-services) additionally defines the optional runtime binding for the
 [Naming and Hosting Authority Specification](../naming.md). It is not a
 baseline service requirement.
 
@@ -486,7 +486,7 @@ The baseline `query` object MAY include:
 
 If `query` is an empty object, it MUST mean "all visible baseline subscription items available to this program instance".
 
-For `private_message` subscription items defined by section 11:
+For `private_message` subscription items defined by [Overnet Data Emission Services](#spec-overnet-data-emission-services):
 
 - `query.kind`, when present, MUST match the visible transport event kind
 - `query.overnet_et`, when present, MUST match the logical private-message `private_type`
@@ -510,6 +510,9 @@ Request parameters:
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `subscription_id` | string | yes | Previously opened subscription identifier |
+
+<a name="spec-runtimesubscription_event-notification"></a>
+<a name="84-runtimesubscription_event-notification"></a>
 
 ### 8.4 `runtime.subscription_event` Notification
 
@@ -544,6 +547,9 @@ For `private_message` items, `data` has these fields (`yes` = REQUIRED, `no` = O
 | `object_id` | string | yes | Logical private-message object identifier |
 | `decrypted_rumor` | object | no | Runtime-validated decrypted rumor object when the trusted-decrypted candidate form was used |
 | `sender_identity` | string | no | Cleartext routing or presentational sender identity supplied by the ingress boundary |
+
+<a name="spec-nostr-relay-services"></a>
+<a name="9-nostr-relay-services"></a>
 
 ## 9. Nostr Relay Services
 
@@ -695,7 +701,7 @@ If `subscription_id` is unknown, the runtime MUST reject the request.
 
 ### 9.8 `runtime.subscription_event` for Nostr Relay Subscriptions
 
-The runtime uses the baseline `runtime.subscription_event` notification defined in section 8.4 for relay-backed Nostr subscriptions as well.
+The runtime uses the baseline `runtime.subscription_event` notification defined in [`runtime.subscription_event` Notification](#spec-runtimesubscription_event-notification) for relay-backed Nostr subscriptions as well.
 
 For relay-backed Nostr subscription updates:
 
@@ -762,6 +768,9 @@ Notification parameters:
 | `timer_id` | string | yes | Timer identifier |
 | `fired_at` | integer | yes | Unix timestamp of delivery |
 | `payload` | object | no | Timer-associated payload |
+
+<a name="spec-overnet-data-emission-services"></a>
+<a name="11-overnet-data-emission-services"></a>
 
 ## 11. Overnet Data Emission Services
 
@@ -1089,10 +1098,13 @@ The following areas remain open for later revision:
 - richer adapter session operations beyond `open_session`, `map_input`, `derive`, and `close_session`
 - bulk or transactional service operations
 
+<a name="spec-optional-naming-services"></a>
+<a name="17-optional-naming-services"></a>
+
 ## 17. Optional Naming Services
 
 These methods use the normal runtime protocol and permissions. They adapt the
-registrar operations in [naming.md](../naming.md#8-registrar-operations), with
+registrar operations in [naming.md](../naming.md#spec-registrar-operations), with
 the runtime acting as the trusted verifier for its program. Programs MUST NOT
 infer support from ordinary Nostr publishing or querying methods.
 
@@ -1114,7 +1126,7 @@ specification. It MAY reuse an unexpired verified result under those rules.
 Caller-supplied keys, URLs, histories, or trust overrides are invalid parameters.
 
 A completed resolution returns `ok = true` with `result.outcome` from naming
-section 9. This includes negative semantic outcomes such as `not_found`,
+[Nostr Relay Services](#spec-nostr-relay-services). This includes negative semantic outcomes such as `not_found`,
 `conflict`, and `unavailable`; `ok` alone does not authorize routing. The result
 also contains `namespace_id` and, when normalization succeeded, canonical
 `name`. An invalid name produces `outcome = invalid` without a canonical name.

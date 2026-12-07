@@ -238,7 +238,7 @@ Contract set validation rejects duplicate profile entries, missing dependency co
 
 **Date:** 2026-07-02
 
-**Decision:** All request/response protocols in the specification family that reuse the Overnet Program Protocol envelope share one error code convention. Envelope-level failures use the shared `protocol.` baseline codes defined in the Program Protocol specification, section 8. Domain-specific failures use a protocol-specific namespace prefix: `runtime.` and `program.` for the program protocol, `auth.` for the auth-agent protocol. The auth-agent protocol's original bare codes (`invalid_request`, `policy_denied`, and the rest) are replaced: `invalid_request` splits into the applicable `protocol.` codes, and the auth-domain codes gain the `auth.` prefix.
+**Decision:** All request/response protocols in the specification family that reuse the Overnet Program Protocol envelope share one error code convention. Envelope-level failures use the shared `protocol.` baseline codes defined in the [Protocol Error Model](programs/protocol.md#spec-protocol-error-model). Domain-specific failures use a protocol-specific namespace prefix: `runtime.` and `program.` for the program protocol, `auth.` for the auth-agent protocol. The auth-agent protocol's original bare codes (`invalid_request`, `policy_denied`, and the rest) are replaced: `invalid_request` splits into the applicable `protocol.` codes, and the auth-domain codes gain the `auth.` prefix.
 
 **Alternatives considered:**
 
