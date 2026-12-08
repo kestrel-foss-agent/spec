@@ -4,6 +4,8 @@ Overnet is a protocol and application platform built on [Nostr](https://nostr.or
 for applications such as chat, email, code hosting, marketplaces, and websites.
 It emphasizes software freedom, decentralization, self-hosting, and interoperability.
 
+New to Overnet? Start with the [Overnet FAQ](docs/faq.md).
+
 These specifications are working drafts for implementation and review, not a
 stable interoperability standard. The current focus is consistency across the
 core and companions, with IRC as the first complete application integration.
